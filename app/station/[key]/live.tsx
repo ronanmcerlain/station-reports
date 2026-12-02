@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
-type Gen = { label: string; asset: string; kw?: number | null; pctPrime?: number | null; engineState?: string | null; breakerState?: string | null; fuelPct?: number | null; alarms?: string[]; error?: string };
+type Gen = { label: string; asset: string; kw?: number | null; pctPrime?: number | null; engineState?: string | null; breakerState?: string | null; fuelPct?: number | null; alarms?: { reason: string; active: boolean }[]; error?: string };
 type Resp = { at?: string; gens?: Gen[]; error?: string };
 
 const running = (s?: string | null) => !!s && /loaded|running|unloading|warming|cooling/i.test(s);
@@ -35,7 +35,13 @@ export function LiveStatus({ stationKey }: { stationKey: string }) {
                 <td className="n">{g.pctPrime == null ? "–" : `${Math.round(g.pctPrime)}%`}</td>
                 <td>{g.breakerState ?? "–"}</td>
                 <td className="n">{g.fuelPct == null ? "–" : `${Math.round(g.fuelPct)}%`}</td>
-                <td>{g.alarms?.length ? <span className="chip fail">{g.alarms.length}</span> : <span className="chip ok">None</span>}{g.alarms?.length ? <span className="muted" style={{ fontSize: 12 }}> {g.alarms.slice(0, 2).join("; ")}</span> : null}</td>
+                <td>
+                  {!g.alarms?.length ? <span className="chip ok">None</span> : (
+                    <ul style={{ margin: 0, paddingLeft: 16, fontSize: 13 }}>
+                      {g.alarms.map((a, i) => <li key={i} style={{ fontWeight: a.active ? 700 : 400 }}>{a.reason}</li>)}
+                    </ul>
+                  )}
+                </td>
               </>}
             </tr>
           ))}</tbody>

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { clientFromEnv, type Unit } from "../../../../../src/comap/client";
 import { supabaseServer } from "../../../../../src/supabase/server";
 import { SIGNALS } from "../../../../../src/report/signals";
+import { parseAlarms } from "../../../../../src/report/alarms";
 
 export const dynamic = "force-dynamic";
 
@@ -33,9 +34,7 @@ export async function GET(_: Request, ctx: { params: Promise<{ key: string }> })
       const vals = await client.values(unit.unitGuid, [SIGNALS.powerKw, LIVE.engineState, LIVE.breakerState, LIVE.fuelLevel, LIVE.alarms]);
       const v = (guid: string) => vals.find((x) => x.valueGuid.toLowerCase() === guid.toLowerCase());
       const kw = Number.parseFloat(String(v(SIGNALS.powerKw)?.value ?? ""));
-      let alarms: string[] = [];
-      const raw = v(LIVE.alarms)?.value;
-      try { const a = typeof raw === "string" ? JSON.parse(raw) : raw; if (Array.isArray(a)) alarms = a.map((x) => (typeof x === "string" ? x : x?.name ?? x?.text ?? JSON.stringify(x))); } catch { if (raw) alarms = [String(raw)]; }
+      const alarms = parseAlarms(v(LIVE.alarms)?.value);
       const primeKw = g.kva * Number(st.prime_factor);
       return {
         label: g.label, asset: g.asset,
