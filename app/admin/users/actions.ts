@@ -20,15 +20,25 @@ export async function inviteUser(_: unknown, form: FormData): Promise<{ ok?: str
   const admin = supabaseAdmin();
   const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${siteUrl()}/auth/confirm`, data: { full_name: fullName } });
   let id = data?.user?.id;
+  let note = `Invite sent to ${email}.`;
   if (error) {
-    if (!/already been registered|already registered|exists/i.test(error.message)) return { error: `Couldn't send the invite: ${error.message}` };
-    id = (await admin.auth.admin.listUsers({ perPage: 1000 })).data.users.find((u) => u.email?.toLowerCase() === email)?.id;
+    const existing = () => admin.auth.admin.listUsers({ perPage: 1000 }).then((r) => r.data.users.find((u) => u.email?.toLowerCase() === email)?.id);
+    if (/already been registered|already registered|exists/i.test(error.message)) {
+      id = await existing();
+      note = `${email} already had an account; access updated.`;
+    } else {
+      // Email couldn't be sent (e.g. sending domain not verified yet): add the person anyway.
+      const { data: created, error: cErr } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: fullName } });
+      id = created?.user?.id ?? (await existing());
+      if (!id) return { error: `Couldn't add ${email}: ${cErr?.message ?? error.message}` };
+      note = `${email} added, but the invite email couldn't be sent. Use “Get sign-in link” and send it to them yourself.`;
+    }
   }
   if (!id) return { error: "Couldn't find or create that user." };
   const { error: pErr } = await admin.from("profiles").upsert({ user_id: id, full_name: fullName || null, role, client_id: role === "client" ? clientId : null }, { onConflict: "user_id" });
-  if (pErr) return { error: `Invite sent, but saving access failed: ${pErr.message}` };
+  if (pErr) return { error: `Saving access failed: ${pErr.message}` };
   revalidatePath("/admin/users");
-  return { ok: error ? `${email} already had an account; access updated.` : `Invite sent to ${email}.` };
+  return { ok: note };
 }
 
 export async function removeAccess(form: FormData) {
@@ -48,4 +58,17 @@ export async function addClient(_: unknown, form: FormData): Promise<{ ok?: stri
   if (error) return { error: /duplicate/i.test(error.message) ? "That company already exists." : error.message };
   revalidatePath("/admin/users");
   return { ok: `Added ${name}.` };
+}
+
+/** One-time sign-in link for a user, created without sending email (for passing on by Teams, SMS etc.). */
+export async function signInLink(userId: string): Promise<{ link?: string; error?: string }> {
+  await requireSilverstone();
+  const admin = supabaseAdmin();
+  const { data: u } = await admin.auth.admin.getUserById(userId);
+  const email = u?.user?.email;
+  if (!email) return { error: "User not found." };
+  const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  const hash = data?.properties?.hashed_token;
+  if (error || !hash) return { error: `Couldn't create a link: ${error?.message ?? "no token"}` };
+  return { link: `${siteUrl()}/auth/confirm?token_hash=${hash}&type=magiclink` };
 }

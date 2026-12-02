@@ -2,6 +2,7 @@ import { currentUser } from "../../../src/supabase/server";
 import { supabaseAdmin } from "../../../src/supabase/admin";
 import { removeAccess } from "./actions";
 import { ClientForm, InviteForm } from "./forms";
+import { SignInLinkButton } from "./link-button";
 
 export const dynamic = "force-dynamic";
 
@@ -39,9 +40,12 @@ export default async function Users() {
                 <td>{r.email}</td>
                 <td>{r.role === "silverstone" ? "Silverstone staff" : clientName.get(r.client_id ?? "") ?? "Client"}</td>
                 <td>{r.lastSignIn ? new Date(r.lastSignIn).toLocaleString("en-AU", { timeZone: "Australia/Perth", dateStyle: "medium", timeStyle: "short" }) : <span className="chip warn">Invited</span>}</td>
-                <td>{r.user_id !== user?.id && (
-                  <form action={removeAccess}><input type="hidden" name="user_id" value={r.user_id} /><button className="ghost" type="submit">Remove</button></form>
-                )}</td>
+                <td><div className="row" style={{ alignItems: "start", flexWrap: "nowrap" }}>
+                  <SignInLinkButton userId={r.user_id} email={r.email} />
+                  {r.user_id !== user?.id && (
+                    <form action={removeAccess}><input type="hidden" name="user_id" value={r.user_id} /><button className="ghost" type="submit">Remove</button></form>
+                  )}
+                </div></td>
               </tr>
             ))}
           </tbody>

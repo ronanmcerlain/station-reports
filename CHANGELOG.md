@@ -3,6 +3,10 @@
 The version shows in the site footer (from `package.json`), e.g. 1.6 or 1.6.2. Bump the minor number for each release of new
 features (1.4 → 1.5) and the patch number for fixes only (1.6 → 1.6.1).
 
+## 1.7.1 — 2 December 2026
+- Users: people are added even when the invite email can't be sent
+- Users: "Get sign-in link" creates a one-time link to pass on by Teams, SMS or email (no email sent)
+
 ## 1.7 — 2 December 2026
 - Monthly reports: create a draft for any station and month from the stored data (sections 01–07, as the issued PDFs)
 - Draft key points written from the figures; open actions and recommendations carried forward from last month
