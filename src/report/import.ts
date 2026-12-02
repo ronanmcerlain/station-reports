@@ -1,4 +1,4 @@
-import type { ComapClient, HistorySeries, Unit } from "../comap/client.ts";
+import type { ComapClient, HistorySeries, HistoryStats, Unit } from "../comap/client.ts";
 import { SIGNALS } from "./signals.ts";
 import { fleetMonth, genMonth, perthMonth, toSeries, type FleetResult, type GenResult } from "./calc.ts";
 import type { StationConfig } from "./stations.ts";
@@ -9,7 +9,7 @@ export interface MonthImport {
   month: number;
   generated: string;
   warnings: string[];
-  gens: (GenResult & { asset: string; unitName: string; kva: number; role: string })[];
+  gens: (GenResult & { asset: string; unitName: string; kva: number; role: string; fetch: { requests: number; points: Record<string, number>; maxPage: Record<string, number> } })[];
   fleet: FleetResult | null;
 }
 
@@ -27,7 +27,15 @@ export async function importMonth(client: ComapClient, st: StationConfig, year: 
     st.gens.map(async (g) => {
       const unit = allUnits.find((u) => u.name.trim() === g.unitName);
       if (!unit) { warnings.push(`${g.id}: no ComAp unit named "${g.unitName}".`); return null; }
-      const hist = await client.history(unit.unitGuid, from, to, guids);
+      const stats: HistoryStats = { requests: 0, pages: {} };
+      // Signals in parallel (each paged by day) to stay well inside the server time limit.
+      const hist = (await Promise.all(guids.map((g1) => client.history(unit.unitGuid, from, to, [g1], { chunkDays: 1, stats })))).flat();
+      const names: Record<string, string> = Object.fromEntries(Object.entries(SIGNALS).map(([k, v]) => [v, k]));
+      const fetchInfo = {
+        requests: stats.requests,
+        points: Object.fromEntries(Object.entries(stats.pages).map(([g, p]) => [names[g] ?? g, p.reduce((a, b) => a + b, 0)])),
+        maxPage: Object.fromEntries(Object.entries(stats.pages).map(([g, p]) => [names[g] ?? g, Math.max(0, ...p)])),
+      };
       const get = (guid: string): HistorySeries["history"] => hist.find((h) => h.valueGuid.toLowerCase() === guid.toLowerCase())?.history ?? [];
       const primeKw = g.kva * st.primeFactor;
       const r = genMonth(
@@ -37,7 +45,7 @@ export async function importMonth(client: ComapClient, st: StationConfig, year: 
       if (!r.result.counters.exact) warnings.push(`${g.id}: a counter had no reading at or before the start of the month; the first later reading was used.`);
       if (r.result.powerCoveragePct < 95) warnings.push(`${g.id}: power history covers ${r.result.powerCoveragePct.toFixed(1)}% of the month.`);
       if (r.result.kwh == null || r.result.fuelL == null || r.result.runHours == null) warnings.push(`${g.id}: a counter is missing for this month.`);
-      return { ...r, meta: { asset: g.asset, unitName: g.unitName, kva: g.kva, role: g.role } };
+      return { ...r, meta: { asset: g.asset, unitName: g.unitName, kva: g.kva, role: g.role, fetch: fetchInfo } };
     }),
   );
   const ok = perGen.filter((x): x is NonNullable<typeof x> => x != null);

@@ -54,6 +54,8 @@ export interface Value {
 
 export interface HistoryEntry { value: string; validFrom: string; validTo: string }
 export interface HistorySeries { name?: string; valueGuid: string; unit?: string; history: HistoryEntry[] }
+/** Requests made and rows returned per request, per signal: shows how ComAp pages history. */
+export interface HistoryStats { requests: number; pages: Record<string, number[]> }
 export interface Comment { id: number; author?: string; date: string; text: string; active?: boolean }
 
 export class ComapError extends Error {
@@ -169,26 +171,45 @@ export class ComapClient {
    * History for [from, to). The range is split into chunks of historyChunkDays and the
    * results are merged per value, with duplicate entries at chunk boundaries removed.
    */
-  async history(unitGuid: string, from: Date, to: Date, valueGuids: string[]): Promise<HistorySeries[]> {
+  async history(
+    unitGuid: string, from: Date, to: Date, valueGuids: string[],
+    opts: { chunkDays?: number; stats?: HistoryStats } = {},
+  ): Promise<HistorySeries[]> {
     if (!valueGuids.length) throw new ComapError("history() needs at least one valueGuid");
-    const chunkMs = (this.cfg.historyChunkDays ?? 7) * 86_400_000;
+    const chunkMs = (opts.chunkDays ?? this.cfg.historyChunkDays ?? 7) * 86_400_000;
     const merged = new Map<string, HistorySeries>();
-    for (let t = from.getTime(); t < to.getTime(); t += chunkMs) {
-      const end = new Date(Math.min(t + chunkMs, to.getTime()));
-      const r = await this.get<{ values: HistorySeries[] }>(`/units/${unitGuid}/history`, {
-        from: formatComapDate(new Date(t)),
-        to: formatComapDate(end),
-        valueGuids: valueGuids.join(","),
-      });
-      for (const s of r.values ?? []) {
-        const key = s.valueGuid.toLowerCase();
-        const cur = merged.get(key) ?? { ...s, history: [] };
-        const seen = new Set(cur.history.map((h) => h.validFrom));
-        for (const h of s.history ?? []) if (!seen.has(h.validFrom)) cur.history.push(h);
-        merged.set(key, cur);
+    const stats = opts.stats ?? { requests: 0, pages: {} };
+    // One signal per request, paged with `offset` until ComAp returns nothing new.
+    // ComAp truncates long replies, and asking for several signals at once returned some only in part.
+    for (const guid of valueGuids) {
+      const key = guid.toLowerCase();
+      const cur: HistorySeries = merged.get(key) ?? { valueGuid: guid, history: [] };
+      const seen = new Set<string>();
+      stats.pages[guid] = [];
+      for (let t = from.getTime(); t < to.getTime(); t += chunkMs) {
+        const end = new Date(Math.min(t + chunkMs, to.getTime()));
+        let offset = 0;
+        for (let page = 0; page < 500; page++) {
+          const r = await this.get<{ values: HistorySeries[] }>(`/units/${unitGuid}/history`, {
+            from: formatComapDate(new Date(t)),
+            to: formatComapDate(end),
+            valueGuids: guid,
+            offset: offset ? String(offset) : undefined,
+          });
+          stats.requests++;
+          const s = (r.values ?? []).find((v) => v.valueGuid.toLowerCase() === key) ?? r.values?.[0];
+          const rows = s?.history ?? [];
+          if (s) { cur.name ??= s.name; cur.unit ??= s.unit; }
+          let added = 0;
+          for (const h of rows) if (!seen.has(h.validFrom)) { seen.add(h.validFrom); cur.history.push(h); added++; }
+          stats.pages[guid].push(rows.length);
+          if (!rows.length || !added) break; // done, or the API ignored offset
+          offset += rows.length;
+        }
       }
+      cur.history.sort((a, b) => a.validFrom.localeCompare(b.validFrom));
+      merged.set(key, cur);
     }
-    for (const s of merged.values()) s.history.sort((a, b) => a.validFrom.localeCompare(b.validFrom));
     return [...merged.values()];
   }
 }

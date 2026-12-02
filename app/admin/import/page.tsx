@@ -123,6 +123,7 @@ export default function ImportPage() {
                     <tr><td>Efficiency (kWh/L)</td><Diff calc={g.kwhPerL} pdf={undefined} d={2} /></tr>
                     <tr><td>Avg % prime</td><Diff calc={g.avgPctPrime} pdf={undefined} d={1} /></tr>
                     <tr><td>Hours by band &lt;20 / 20–30 / 30–70 / 70–100 / &gt;100 %</td><td className="n" colSpan={3}>{g.bandHours.map((b) => fmt(b, 1)).join(" / ")} (telemetry {fmt(g.telemetryRunHours, 1)} h)</td></tr>
+                    <tr><td>ComAp data received</td><td className="n muted" colSpan={3}>{g.fetch.requests} requests · points {Object.entries(g.fetch.points).map(([k, v]) => `${k} ${fmt(v)}`).join(" · ")} · largest reply {Object.entries(g.fetch.maxPage).map(([k, v]) => `${k} ${fmt(v)}`).join(" · ")}</td></tr>
                     <tr><td>Counters start → end</td><td className="n muted" colSpan={3}>kWh {fmt(g.counters.kwhStart)} → {fmt(g.counters.kwhEnd)} · fuel {fmt(g.counters.fuelStart, 1)} → {fmt(g.counters.fuelEnd, 1)} · hours {fmt(g.counters.hoursStart, 1)} → {fmt(g.counters.hoursEnd, 1)}</td></tr>
                   </tbody>
                 </table></div>

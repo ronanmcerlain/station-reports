@@ -64,7 +64,8 @@ describe("ComapClient", () => {
     const c = new ComapClient({ ...cfg, fetchImpl: f, historyChunkDays: 7 });
     const r = await c.history("u1", new Date(Date.UTC(2026, 9, 1)), new Date(Date.UTC(2026, 9, 15)), ["P"]);
     const hist = calls.filter((x) => x.url.includes("/history")).map((x) => new URL(x.url));
-    expect(hist.map((u) => [u.searchParams.get("from"), u.searchParams.get("to")])).toEqual([["10/01/2026", "10/08/2026"], ["10/08/2026", "10/15/2026"]]);
+    const firstPages = hist.filter((u) => !u.searchParams.get("offset"));
+    expect(firstPages.map((u) => [u.searchParams.get("from"), u.searchParams.get("to")])).toEqual([["10/01/2026", "10/08/2026"], ["10/08/2026", "10/15/2026"]]);
     expect(hist[0].searchParams.get("valueGuids")).toBe("P");
     expect(r[0].history.map((h) => h.value)).toEqual(["100", "101", "102"]);
   });
@@ -81,6 +82,22 @@ describe("ComapClient", () => {
     expect(units.length).toBe(1005);
     const offs = calls.filter((x) => x.url.includes("/units")).map((x) => new URL(x.url).searchParams.get("offset"));
     expect(offs).toEqual([null, "1000"]);
+  });
+
+  it("pages history with offset, one signal per request, and records stats", async () => {
+    const all = Array.from({ length: 5 }, (_, i) => ({ value: String(i), validFrom: `2026-10-01T00:0${i}:00Z`, validTo: `2026-10-01T00:0${i + 1}:00Z` }));
+    const { f, calls } = mockFetch((url) => {
+      if (url.pathname.endsWith("/authenticate")) return json({ access_token: "T" });
+      const off = Number(url.searchParams.get("offset") ?? 0);
+      const g = url.searchParams.get("valueGuids")!;
+      return json({ values: [{ valueGuid: g, history: all.slice(off, off + 2) }] });
+    });
+    const c = new ComapClient({ ...cfg, fetchImpl: f });
+    const stats = { requests: 0, pages: {} as Record<string, number[]> };
+    const r = await c.history("u", new Date(Date.UTC(2026, 9, 1)), new Date(Date.UTC(2026, 9, 2)), ["A", "B"], { chunkDays: 1, stats });
+    expect(r.map((s) => s.history.length)).toEqual([5, 5]);
+    expect(stats.pages).toEqual({ A: [2, 2, 1, 0], B: [2, 2, 1, 0] });
+    expect(calls.filter((x) => x.url.includes("/history")).every((x) => !new URL(x.url).searchParams.get("valueGuids")!.includes(","))).toBe(true);
   });
 
   it("gives a clear error when sign-in fails", async () => {
