@@ -25,8 +25,9 @@ describe("series helpers", () => {
     expect(counterAt(s, -1).exact).toBe(false);
   });
   it("expands to minutes with gaps as null", () => {
-    const m = perMinute(s, 9 * MIN, 17 * MIN);
-    expect(m).toEqual([100, 150, 150, null, null, null, 0, 0]);
+    expect(perMinute(s, 9 * MIN, 17 * MIN, 0)).toEqual([100, 150, 150, null, null, null, 0, 0]);
+    // default carries the last value over short gaps
+    expect(perMinute(s, 9 * MIN, 17 * MIN)).toEqual([100, 150, 150, 150, 150, 150, 0, 0]);
   });
 });
 

@@ -44,15 +44,18 @@ export function counterAt(s: Series, t: number): { value: number | null; exact: 
   return s.v.length ? { value: s.v[0], exact: false } : { value: null, exact: false };
 }
 
-/** 1-minute values over [start, end). null where no entry covers the minute (data gap). */
-export function perMinute(s: Series, start: number, end: number): (number | null)[] {
+/**
+ * 1-minute values over [start, end). ComAp logs on change, so a value is carried forward
+ * across gaps of up to maxGapMin minutes after its validTo. Longer gaps stay null.
+ */
+export function perMinute(s: Series, start: number, end: number, maxGapMin = 15): (number | null)[] {
   const n = Math.round((end - start) / MIN);
   const out: (number | null)[] = new Array(n).fill(null);
   let j = Math.max(0, lastAtOrBefore(s, start));
   for (let i = 0; i < n; i++) {
     const t = start + i * MIN;
     while (j + 1 < s.t0.length && s.t0[j + 1] <= t) j++;
-    if (s.t0.length && s.t0[j] <= t && t < s.t1[j]) out[i] = s.v[j];
+    if (s.t0.length && s.t0[j] <= t && t < s.t1[j] + maxGapMin * MIN) out[i] = s.v[j];
   }
   return out;
 }
@@ -84,6 +87,7 @@ export interface GenResult {
   avgPctPrime: number | null;
   maxKw: number | null;
   minKw10: number | null;
+  minKw10At: string | null; // start of the lowest 10-minute window
   utilPct: number | null;
   kwhPerL: number | null;
   bandHours: number[]; // <20, 20-30, 30-70, 70-100, >100 % of prime
@@ -116,12 +120,12 @@ export function genMonth(g: GenInput, start: number, end: number, calHours: numb
   });
 
   // Lowest 10-minute average across windows where the set ran for all 10 minutes.
-  let minKw10: number | null = null;
+  let minKw10: number | null = null, minKw10At: string | null = null;
   for (let i = 0; i + 10 <= minutes.length; i += 10) {
     const w = minutes.slice(i, i + 10);
     if (w.every((m) => m != null && m > RUNNING_KW)) {
       const avg = (w as number[]).reduce((a, b) => a + b, 0) / 10;
-      if (minKw10 == null || avg < minKw10) minKw10 = avg;
+      if (minKw10 == null || avg < minKw10) { minKw10 = avg; minKw10At = new Date(start + i * MIN).toISOString(); }
     }
   }
 
@@ -134,7 +138,7 @@ export function genMonth(g: GenInput, start: number, end: number, calHours: numb
       counters: { kwhStart: ks.value, kwhEnd: ke.value, fuelStart: fs.value, fuelEnd: fe.value, hoursStart: hs.value, hoursEnd: he.value, exact: ks.exact && fs.exact && hs.exact },
       runHours, kwh, fuelL, avgKw,
       avgPctPrime: avgKw == null ? null : (avgKw / g.primeKw) * 100,
-      maxKw, minKw10,
+      maxKw, minKw10, minKw10At,
       utilPct: runHours == null ? null : (runHours / calHours) * 100,
       kwhPerL: kwh != null && fuelL ? kwh / fuelL : null,
       bandHours: bands.map((b) => Math.round(b * 10) / 10),

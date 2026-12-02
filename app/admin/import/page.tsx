@@ -119,7 +119,7 @@ export default function ImportPage() {
                     <tr><td>Fuel (L)</td><Diff calc={g.fuelL} pdf={e?.fuelL} /></tr>
                     <tr><td>Avg kW running</td><Diff calc={g.avgKw} pdf={e?.avgKw} /></tr>
                     <tr><td>Max kW</td><Diff calc={g.maxKw} pdf={e?.maxKw} /></tr>
-                    <tr><td>Min kW (10-min)</td><Diff calc={g.minKw10} pdf={e?.minKw} /></tr>
+                    <tr><td>Min kW (10-min){g.minKw10At && <span className="muted"> · {new Date(g.minKw10At).toLocaleString("en-AU", { timeZone: "Australia/Perth", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} AWST</span>}</td><Diff calc={g.minKw10} pdf={e?.minKw} /></tr>
                     <tr><td>Efficiency (kWh/L)</td><Diff calc={g.kwhPerL} pdf={undefined} d={2} /></tr>
                     <tr><td>Avg % prime</td><Diff calc={g.avgPctPrime} pdf={undefined} d={1} /></tr>
                     <tr><td>Hours by band &lt;20 / 20–30 / 30–70 / 70–100 / &gt;100 %</td><td className="n" colSpan={3}>{g.bandHours.map((b) => fmt(b, 1)).join(" / ")} (telemetry {fmt(g.telemetryRunHours, 1)} h)</td></tr>
