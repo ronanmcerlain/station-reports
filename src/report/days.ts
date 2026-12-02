@@ -1,0 +1,59 @@
+import type { ComapClient, HistorySeries, Unit } from "../comap/client.ts";
+import { counterAt, perMinute, toSeries, MIN } from "./calc.ts";
+import { SIGNALS } from "./signals.ts";
+import type { DayGen } from "./period.ts";
+
+const PERTH_OFFSET_MS = 8 * 3_600_000;
+const DAY_MS = 86_400_000;
+
+/** Start of a Perth calendar day (YYYY-MM-DD) as a UTC instant. */
+export function perthDayStart(day: string): number {
+  const [y, m, d] = day.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) - PERTH_OFFSET_MS;
+}
+
+/** Perth calendar date (YYYY-MM-DD) for an instant. */
+export function perthDate(ms: number): string {
+  return new Date(ms + PERTH_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+export function addDays(day: string, n: number): string {
+  return perthDate(perthDayStart(day) + n * DAY_MS + 1);
+}
+
+export interface GenRef { label: string; unitName: string }
+
+/**
+ * Fetch one Perth day for a station: each generator's 1-minute kW (rounded) and counter readings
+ * at every hour boundary. Parts of the day after `now` are left null.
+ */
+export async function fetchStationDay(
+  client: ComapClient, units: Unit[], gens: GenRef[], day: string, now = Date.now(),
+): Promise<{ gens: Record<string, DayGen>; complete: boolean; as_of: string; missing: string[] }> {
+  const start = perthDayStart(day), end = start + DAY_MS;
+  const upto = Math.min(end, now);
+  const out: Record<string, DayGen> = {};
+  const missing: string[] = [];
+  await Promise.all(gens.map(async (g) => {
+    const unit = units.find((u) => u.name.trim() === g.unitName);
+    if (!unit) { missing.push(g.unitName); return; }
+    const guids = [SIGNALS.powerKw, SIGNALS.energyKwh, SIGNALS.fuelL, SIGNALS.runHours];
+    const hist = (await Promise.all(guids.map((guid) =>
+      client.history(unit.unitGuid, new Date(start), new Date(end + DAY_MS), [guid], { chunkDays: 1 })))).flat();
+    const get = (guid: string): HistorySeries["history"] => hist.find((h) => h.valueGuid.toLowerCase() === guid.toLowerCase())?.history ?? [];
+    const power = toSeries(get(SIGNALS.powerKw));
+    const kw = perMinute(power, start, upto).map((v) => (v == null ? null : Math.round(v)));
+    while (kw.length < 1440) kw.push(null);
+    const hourly = (guid: string) => {
+      const s = toSeries(get(guid));
+      return Array.from({ length: 25 }, (_, h) => {
+        const t = start + h * 60 * MIN;
+        if (t > upto) return null;
+        const r = counterAt(s, t);
+        return r.exact ? r.value : null;
+      });
+    };
+    out[g.label] = { kw, kwh: hourly(SIGNALS.energyKwh), fuel: hourly(SIGNALS.fuelL), hours: hourly(SIGNALS.runHours) };
+  }));
+  return { gens: out, complete: now >= end + 30 * MIN, as_of: new Date(upto).toISOString(), missing };
+}

@@ -1,6 +1,10 @@
 import Link from "next/link";
+import { supabaseAdmin } from "../../src/supabase/admin";
 
-export default function AdminHome() {
+export const dynamic = "force-dynamic";
+
+export default async function AdminHome() {
+  const { data: stations } = await supabaseAdmin().from("stations").select("key, name, clients(name)").eq("active", true).order("name");
   const items = [
     { href: "/admin/import", title: "Monthly import check", text: "Pull a month from ComAp and compare the figures with an issued report." },
     { href: "/admin/users", title: "Users", text: "Invite Silverstone staff and client users, and remove access." },
@@ -9,6 +13,10 @@ export default function AdminHome() {
   return (
     <>
       <div><span className="eyebrow">Silverstone admin</span><h1>Power station reporting</h1></div>
+      <section className="card">
+        <h2>Stations · month to date</h2>
+        <div className="row">{(stations ?? []).map((s) => <Link key={s.key} href={`/station/${s.key}`} className="chip info" style={{ fontSize: 13, padding: "6px 12px", textDecoration: "none" }}>{s.name} · {(s.clients as unknown as { name: string } | null)?.name}</Link>)}</div>
+      </section>
       <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
         {items.map((i) => (
           <Link key={i.href} href={i.href} className="card" style={{ textDecoration: "none", color: "inherit" }}>

@@ -101,13 +101,28 @@ export function genMonth(g: GenInput, start: number, end: number, calHours: numb
   const ks = counterAt(g.kwh, start), ke = counterAt(g.kwh, end);
   const fs = counterAt(g.fuel, start), fe = counterAt(g.fuel, end);
   const hs = counterAt(g.runHours, start), he = counterAt(g.runHours, end);
-  const diff = (a: number | null, b: number | null) => (a == null || b == null ? null : b - a);
-  const kwh = diff(ks.value, ke.value);
-  const fuelRaw = diff(fs.value, fe.value);
-  const fuelL = fuelRaw == null ? null : fuelRaw * (g.fuelFactor ?? 1);
-  const runHours = diff(hs.value, he.value);
+  const r = genFromMinutes({
+    id: g.id, primeKw: g.primeKw, fuelFactor: g.fuelFactor, minutes: perMinute(g.power, start, end), startMs: start, calHours,
+    kwhStart: ks.value, kwhEnd: ke.value, fuelStart: fs.value, fuelEnd: fe.value, hoursStart: hs.value, hoursEnd: he.value,
+  });
+  r.result.counters.exact = ks.exact && fs.exact && hs.exact;
+  return r;
+}
 
-  const minutes = perMinute(g.power, start, end);
+export interface MinutesInput {
+  id: string; primeKw: number; fuelFactor?: number;
+  minutes: (number | null)[]; startMs: number; calHours: number;
+  kwhStart: number | null; kwhEnd: number | null; fuelStart: number | null; fuelEnd: number | null; hoursStart: number | null; hoursEnd: number | null;
+}
+
+/** Generator figures from a 1-minute kW series and counter readings at the period start and end. */
+export function genFromMinutes(g: MinutesInput): { result: GenResult; minutes: (number | null)[] } {
+  const diff = (a: number | null, b: number | null) => (a == null || b == null ? null : b - a);
+  const kwh = diff(g.kwhStart, g.kwhEnd);
+  const fuelRaw = diff(g.fuelStart, g.fuelEnd);
+  const fuelL = fuelRaw == null ? null : fuelRaw * (g.fuelFactor ?? 1);
+  const runHours = diff(g.hoursStart, g.hoursEnd);
+  const minutes = g.minutes;
   const covered = minutes.filter((m) => m != null).length;
   const bands = [0, 0, 0, 0, 0];
   let maxKw: number | null = null, runMin = 0;
@@ -129,7 +144,7 @@ export function genMonth(g: GenInput, start: number, end: number, calHours: numb
     for (let k = i - 10; k < i + 20 && steady; k++) steady = running(k);
     if (steady) {
       const avg = (w as number[]).reduce((a, b) => a + b, 0) / 10;
-      if (minKw10 == null || avg < minKw10) { minKw10 = avg; minKw10At = new Date(start + i * MIN).toISOString(); }
+      if (minKw10 == null || avg < minKw10) { minKw10 = avg; minKw10At = new Date(g.startMs + i * MIN).toISOString(); }
     }
   }
 
@@ -139,11 +154,11 @@ export function genMonth(g: GenInput, start: number, end: number, calHours: numb
     result: {
       id: g.id,
       primeKw: g.primeKw,
-      counters: { kwhStart: ks.value, kwhEnd: ke.value, fuelStart: fs.value, fuelEnd: fe.value, hoursStart: hs.value, hoursEnd: he.value, exact: ks.exact && fs.exact && hs.exact },
+      counters: { kwhStart: g.kwhStart, kwhEnd: g.kwhEnd, fuelStart: g.fuelStart, fuelEnd: g.fuelEnd, hoursStart: g.hoursStart, hoursEnd: g.hoursEnd, exact: true },
       runHours, kwh, fuelL, avgKw,
       avgPctPrime: avgKw == null ? null : (avgKw / g.primeKw) * 100,
       maxKw, minKw10, minKw10At,
-      utilPct: runHours == null ? null : (runHours / calHours) * 100,
+      utilPct: runHours == null ? null : (runHours / g.calHours) * 100,
       kwhPerL: kwh != null && fuelL ? kwh / fuelL : null,
       bandHours: bands.map((b) => Math.round(b * 10) / 10),
       telemetryRunHours: Math.round((runMin / 60) * 10) / 10,
@@ -181,7 +196,7 @@ export function fleetMonth(gens: { result: GenResult; minutes: (number | null)[]
   }
   const sorted = [...site].sort((a, b) => a - b);
   const opHours = site.length / 60;
-  const days = Math.round(n / 1440);
+  const days = Math.ceil(n / 1440);
   const scope1T = fuelL * NGA.scope1PerL, scope3T = fuelL * NGA.scope3PerL;
   const avgKwRunning = runHours ? kwh / runHours : null;
   return {
