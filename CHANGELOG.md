@@ -1,7 +1,10 @@
 # Changelog
 
-The version shows in the site footer (from `package.json`). Bump the minor number for each release of new features
-(1.4 → 1.5) and the patch number for fixes only (1.4.0 → 1.4.1).
+The version shows in the site footer (from `package.json`), e.g. 1.6 or 1.6.2. Bump the minor number for each release of new
+features (1.4 → 1.5) and the patch number for fixes only (1.6 → 1.6.1).
+
+## 1.6.2 — 2 December 2026
+- Footer shows the full version including fix releases (e.g. 1.6.2)
 
 ## 1.6.1 — 2 December 2026
 - Reuse the ComAp sign-in token for its full hour and share one sign-in between concurrent requests

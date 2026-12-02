@@ -36,7 +36,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </header>
         <main className="wrap">{children}</main>
         <footer className="sitefoot">
-          <div className="wrap" style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><span>Silverstone Energy Pty Ltd · 08 6365 5416 · info@sstone.com.au · sstone.com.au</span><span>Version {pkg.version.split(".").slice(0, 2).join(".")}</span></div>
+          <div className="wrap" style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><span>Silverstone Energy Pty Ltd · 08 6365 5416 · info@sstone.com.au · sstone.com.au</span><span>Version {pkg.version.replace(/\.0$/, "")}</span></div>
         </footer>
       </body>
     </html>
