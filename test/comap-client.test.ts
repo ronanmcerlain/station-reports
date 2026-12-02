@@ -69,6 +69,20 @@ describe("ComapClient", () => {
     expect(r[0].history.map((h) => h.value)).toEqual(["100", "101", "102"]);
   });
 
+  it("pages through units 1,000 at a time using offset", async () => {
+    const { f, calls } = mockFetch((url) => {
+      if (url.pathname.endsWith("/authenticate")) return json({ access_token: "T" });
+      const off = Number(url.searchParams.get("offset") ?? 0);
+      const n = off === 0 ? 1000 : 5;
+      return json({ units: Array.from({ length: n }, (_, i) => ({ name: `u${off + i}`, unitGuid: `g${off + i}` })) });
+    });
+    const c = new ComapClient({ ...cfg, fetchImpl: f });
+    const units = await c.units();
+    expect(units.length).toBe(1005);
+    const offs = calls.filter((x) => x.url.includes("/units")).map((x) => new URL(x.url).searchParams.get("offset"));
+    expect(offs).toEqual([null, "1000"]);
+  });
+
   it("gives a clear error when sign-in fails", async () => {
     const { f } = mockFetch(() => json({ error: "bad" }, 401));
     const c = new ComapClient({ ...cfg, fetchImpl: f });

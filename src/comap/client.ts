@@ -137,8 +137,16 @@ export class ComapClient {
     throw new ComapError(`ComAp GET ${url.pathname} kept failing after retries`);
   }
 
+  /** All units. The endpoint returns at most 1,000 per request, so page with `offset`. */
   async units(): Promise<Unit[]> {
-    return (await this.get<{ units: Unit[] }>("/units")).units ?? [];
+    const PAGE = 1000;
+    const all: Unit[] = [];
+    for (let offset = 0; offset < 100_000; offset += PAGE) {
+      const page = (await this.get<{ units: Unit[] }>("/units", offset ? { offset: String(offset) } : {})).units ?? [];
+      all.push(...page);
+      if (page.length < PAGE) break;
+    }
+    return all;
   }
 
   async info(unitGuid: string): Promise<UnitInfo> {
