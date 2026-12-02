@@ -11,7 +11,7 @@ select cron.schedule(
   $$
   select net.http_get(
     url := 'https://station-reports-eight.vercel.app/api/cron/refresh',
-    headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+    headers := jsonb_build_object('x-refresh-key', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
     timeout_milliseconds := 300000
   );
   $$

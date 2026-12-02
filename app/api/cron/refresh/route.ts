@@ -12,7 +12,8 @@ export const maxDuration = 300;
  * public.refresh_runs.
  */
 export async function GET(req: Request) {
-  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  // Secret comes in x-refresh-key (survives redirects, unlike Authorization) or as a bearer token.
+  const token = req.headers.get("x-refresh-key") ?? (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   const admin = supabaseAdmin();
   const { data: ok, error } = await admin.rpc("check_cron_secret", { s: token });
   if (!ok) {
