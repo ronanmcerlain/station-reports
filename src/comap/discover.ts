@@ -1,4 +1,12 @@
-import type { ComapClient, Unit, Value } from "./client.ts";
+import { ComapError, type ComapClient, type Unit, type Value } from "./client.ts";
+
+/** Error text plus ComAp's response body (never contains our credentials). */
+function errDetail(e: unknown): string {
+  const msg = (e as Error)?.message ?? String(e);
+  const body = e instanceof ComapError && e.body ? ` | ComAp said: ${e.body.slice(0, 300)}` : "";
+  console.error(`[comap] ${msg}${body}`);
+  return msg + body;
+}
 
 /** Signals the monthly report needs, matched on the value name ComAp returns. */
 export const WANTED: Record<string, RegExp> = {
@@ -52,7 +60,7 @@ export async function discover(
     res.steps.push({ step: "Sign in to ComAp Cloud Identity", ok: true });
     log("Signed in.");
   } catch (e) {
-    res.steps.push({ step: "Sign in to ComAp Cloud Identity", ok: false, detail: String((e as Error).message) });
+    res.steps.push({ step: "Sign in to ComAp Cloud Identity", ok: false, detail: errDetail(e) });
     return res;
   }
 
@@ -61,7 +69,7 @@ export async function discover(
     res.steps.push({ step: "List units", ok: true, detail: `${res.units.length} unit(s) visible to this login` });
     log(`${res.units.length} unit(s).`);
   } catch (e) {
-    res.steps.push({ step: "List units", ok: false, detail: String((e as Error).message) });
+    res.steps.push({ step: "List units", ok: false, detail: errDetail(e) });
     return res;
   }
 
@@ -90,13 +98,13 @@ export async function discover(
             };
           });
         } catch (e) {
-          historySample = { error: String((e as Error).message) };
+          historySample = { error: errDetail(e) };
         }
       }
       res.detail.push({ unit: u, info, valueCount: values.length, values, relevant, historySample });
       res.steps.push({ step: `Read signals: ${u.name}`, ok: true, detail: `${values.length} values, ${relevant.length} relevant` });
     } catch (e) {
-      res.steps.push({ step: `Read signals: ${u.name}`, ok: false, detail: String((e as Error).message) });
+      res.steps.push({ step: `Read signals: ${u.name}`, ok: false, detail: errDetail(e) });
     }
   }
   return res;
