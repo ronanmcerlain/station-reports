@@ -44,3 +44,10 @@ code { font-size: 12px; word-break: break-all; }
 :focus-visible { outline: 2px solid var(--blue50); outline-offset: 2px; }
 .n { text-align: right; }
 select { font: inherit; }
+
+select { color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; }
+.appbar .who { margin-left: auto; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.appbar .who a { color: #fff; text-decoration: none; font-weight: 700; }
+.appbar .who .email { opacity: .8; }
+button.link { background: none; border: 1px solid rgba(255,255,255,.4); color: #fff; padding: 4px 10px; }
+a.card:hover { border-color: var(--blue50); }

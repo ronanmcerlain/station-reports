@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import "./globals.css";
+import { currentUser } from "../src/supabase/server";
+import { signOut } from "./login/actions";
 
 export const metadata: Metadata = {
   title: "Silverstone Station Reports",
   description: "Monthly power station reports from Silverstone Energy",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const { user, profile } = await currentUser().catch(() => ({ user: null, profile: null }));
   return (
     <html lang="en-AU">
       <head>
@@ -19,6 +23,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/ss-logo-white.svg" alt="Silverstone" width={178} height={38} />
             <span className="prod">POWER STATION REPORTING</span>
+            {user && (
+              <nav className="who">
+                {profile?.role === "silverstone" && <Link href="/admin">Admin</Link>}
+                <Link href="/portal">Reports</Link>
+                <span className="email">{user.email}</span>
+                <form action={signOut}><button type="submit" className="link">Sign out</button></form>
+              </nav>
+            )}
           </div>
         </header>
         <main className="wrap">{children}</main>

@@ -1,0 +1,52 @@
+import { currentUser } from "../../../src/supabase/server";
+import { supabaseAdmin } from "../../../src/supabase/admin";
+import { removeAccess } from "./actions";
+import { ClientForm, InviteForm } from "./forms";
+
+export const dynamic = "force-dynamic";
+
+export default async function Users() {
+  const { user } = await currentUser();
+  const admin = supabaseAdmin();
+  const [{ data: clients }, { data: profiles }, users] = await Promise.all([
+    admin.from("clients").select("id, name").order("name"),
+    admin.from("profiles").select("user_id, full_name, role, client_id"),
+    admin.auth.admin.listUsers({ perPage: 1000 }),
+  ]);
+  const clientName = new Map((clients ?? []).map((c) => [c.id, c.name]));
+  const rows = (profiles ?? []).map((p) => {
+    const u = users.data.users.find((x) => x.id === p.user_id);
+    return { ...p, email: u?.email ?? "–", lastSignIn: u?.last_sign_in_at ?? null, invited: !u?.last_sign_in_at };
+  }).sort((a, b) => (a.role + (clientName.get(a.client_id ?? "") ?? "") + a.email).localeCompare(b.role + (clientName.get(b.client_id ?? "") ?? "") + b.email));
+
+  return (
+    <>
+      <div><span className="eyebrow">Silverstone admin</span><h1>Users</h1></div>
+      <section className="card">
+        <h2>Invite someone</h2>
+        <p className="muted" style={{ margin: 0 }}>They get an email with a sign-in link. Clients see only their own company&apos;s stations and published reports.</p>
+        <InviteForm clients={clients ?? []} />
+        <ClientForm />
+      </section>
+      <section className="card">
+        <h2>People with access ({rows.length})</h2>
+        <div className="tw"><table>
+          <thead><tr><th>Name</th><th>Email</th><th>Access</th><th>Last sign-in</th><th></th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.user_id}>
+                <td>{r.full_name ?? "–"}</td>
+                <td>{r.email}</td>
+                <td>{r.role === "silverstone" ? "Silverstone staff" : clientName.get(r.client_id ?? "") ?? "Client"}</td>
+                <td>{r.lastSignIn ? new Date(r.lastSignIn).toLocaleString("en-AU", { timeZone: "Australia/Perth", dateStyle: "medium", timeStyle: "short" }) : <span className="chip warn">Invited</span>}</td>
+                <td>{r.user_id !== user?.id && (
+                  <form action={removeAccess}><input type="hidden" name="user_id" value={r.user_id} /><button className="ghost" type="submit">Remove</button></form>
+                )}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      </section>
+    </>
+  );
+}

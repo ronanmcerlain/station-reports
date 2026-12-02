@@ -1,11 +1,7 @@
-export default function Home() {
-  return (
-    <section className="card">
-      <span className="eyebrow">Silverstone Energy</span>
-      <h1>Monthly power station reports</h1>
-      <p className="muted" style={{ margin: 0, maxWidth: "70ch" }}>
-        Client sign-in is coming soon. Monthly reports will be published here on the 3rd of each month.
-      </p>
-    </section>
-  );
+import { redirect } from "next/navigation";
+import { currentUser } from "../src/supabase/server";
+
+export default async function Home() {
+  const { user, profile } = await currentUser().catch(() => ({ user: null, profile: null }));
+  redirect(!user ? "/login" : profile?.role === "silverstone" ? "/admin" : "/portal");
 }

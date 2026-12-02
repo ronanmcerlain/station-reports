@@ -1,0 +1,30 @@
+import { currentUser } from "../../src/supabase/server";
+
+export const dynamic = "force-dynamic";
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+export default async function Portal() {
+  const { sb, profile } = await currentUser();
+  const [{ data: client }, { data: stations }, { data: reports }] = await Promise.all([
+    profile?.client_id ? sb.from("clients").select("name").eq("id", profile.client_id).maybeSingle() : Promise.resolve({ data: null }),
+    sb.from("stations").select("id, name, doc_prefix").eq("active", true).order("name"),
+    sb.from("reports").select("id, station_id, year, month, rev, published_at").eq("status", "published").order("year", { ascending: false }).order("month", { ascending: false }),
+  ]);
+  return (
+    <>
+      <div><span className="eyebrow">{client?.name ?? (profile?.role === "silverstone" ? "Silverstone staff" : "")}</span><h1>Monthly reports</h1></div>
+      {(stations ?? []).length === 0 && <section className="card"><p style={{ margin: 0 }}>No power stations are linked to your account yet. Contact Silverstone if you expected to see one.</p></section>}
+      {(stations ?? []).map((s) => {
+        const list = (reports ?? []).filter((r) => r.station_id === s.id);
+        return (
+          <section className="card" key={s.id}>
+            <h2>{s.name} Power Station</h2>
+            {list.length === 0
+              ? <span className="muted">No reports published yet. Each month&apos;s report appears here on the 3rd.</span>
+              : <ul style={{ margin: 0, paddingLeft: 18 }}>{list.map((r) => <li key={r.id}>{MONTHS[r.month - 1]} {r.year} · Rev {r.rev}</li>)}</ul>}
+          </section>
+        );
+      })}
+    </>
+  );
+}

@@ -2,7 +2,7 @@
 
 Monthly power station reporting portal for Silverstone Energy. Data comes from ComAp WebSupervisor; clients sign in to see their stations' reports.
 
-**Status:** step 1, the ComAp connector and connection test. Logins, the database, report pages, PDF output and scheduled jobs come next.
+**Status:** ComAp import checked against October 2026 PDFs; Supabase database and email-link sign-in in place. Report pages, review editor, PDF output and scheduled jobs come next.
 
 ## What's here
 
@@ -26,9 +26,12 @@ Monthly power station reporting portal for Silverstone Energy. Data comes from C
    | `COMAP_CLIENT_ID` | Application registration client ID (ComAp Cloud Identity) |
    | `COMAP_SECRET` | Application secret |
    | `COMAP_LOGIN_ID` | WebSupervisor user name that can see all Silverstone units |
-   | `ADMIN_USER` / `ADMIN_PASSWORD` | Temporary sign-in for the admin pages, until proper logins are built |
+   | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase project URL and anon key |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (Sensitive) |
+   | `SILVERSTONE_ADMIN_EMAILS` | Comma-separated emails that become Silverstone admins on first sign-in |
+   | `SITE_URL` | Public address, e.g. `https://reports.sstone.com.au` |
 
-3. Redeploy, open `https://<your-project>.vercel.app/admin/comap`, sign in with `ADMIN_USER` / `ADMIN_PASSWORD`, and click **Run connection test**.
+3. Redeploy, sign in at `/login` with an address in `SILVERSTONE_ADMIN_EMAILS`, open `/admin/comap` and click **Run connection test**.
 4. Click **Download results (JSON)** and send the file back. It lists unit names and signal names only, never credentials.
 
 ## How the ComAp API is called
@@ -56,3 +59,11 @@ npm test
 ```bash
 npm run dev
 ```
+
+## Database
+
+Supabase project in Sydney (`ap-southeast-2`). Schema in `supabase/migrations/`, starting data in `supabase/seed.sql`.
+Row-level security: clients see only their own company's stations and published reports; Silverstone staff see everything.
+
+Sign-in is by email link (no passwords). Self sign-up is disabled; Silverstone invites users at `/admin/users`.
+Supabase's built-in email only delivers to members of the Supabase organisation, so client invites need a custom SMTP provider (e.g. Resend) set up under Authentication → SMTP.
