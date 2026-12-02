@@ -1,0 +1,681 @@
+<title>Silverstone Station Reports</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: blue app bar → view tabs → report as a single column of numbered sections (mirrors the PDF), editor + live preview side by side for Silverstone */
+:root{
+  --blue:#003DA5; --blue80:#3364B7; --blue50:#809ED2; --blue20:#CCD8ED;
+  --grey:#8A8D8F; --grey80:#A1A4A5; --grey50:#C5C6C7; --grey20:#E8E8E9;
+  --bg:#F5F6F8; --surface:#FFFFFF; --text:#3D3D3D; --muted:#6B6E70; --line:#DADCDE;
+  --head-ink:#003DA5; --head2:#3364B7; --band:#F1F2F3; --th:#003DA5; --th-ink:#fff;
+  --red:#C62828; --red-bg:#FBE9E9; --amber:#B7770B; --amber-bg:#FDF3DF; --green:#2E7D32; --green-bg:#E7F3E8;
+  --logo-word:#0F4B91; --logo-mark:#8E9090;
+  --s1:#003DA5; --s2:#8A8D8F; --s3:#809ED2; --s4:#3364B7; --s5:#C5C6C7;
+  --f-head:"Michroma","Avenir Next",sans-serif;
+  --f-body:"Avenir Next","Avenir","Nunito Sans","Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0A1F44; --surface:#12305F; --text:#E8E8E9; --muted:#AFC0DA; --line:#25467A;
+  --head-ink:#FFFFFF; --head2:#809ED2; --band:#163768; --th:#1D4C96; --th-ink:#fff;
+  --red:#FF8A80; --red-bg:#4A1F2A; --amber:#FFC857; --amber-bg:#46391A; --green:#81C784; --green-bg:#1C3D2E;
+  --logo-word:#FFFFFF; --logo-mark:#FFFFFF;
+  --s1:#809ED2; --s2:#C5C6C7; --s3:#3364B7; --s4:#CCD8ED; --s5:#8A8D8F; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A1F44; --surface:#12305F; --text:#E8E8E9; --muted:#AFC0DA; --line:#25467A;
+  --head-ink:#FFFFFF; --head2:#809ED2; --band:#163768; --th:#1D4C96; --th-ink:#fff;
+  --red:#FF8A80; --red-bg:#4A1F2A; --amber:#FFC857; --amber-bg:#46391A; --green:#81C784; --green-bg:#1C3D2E;
+  --logo-word:#FFFFFF; --logo-mark:#FFFFFF;
+  --s1:#809ED2; --s2:#C5C6C7; --s3:#3364B7; --s4:#CCD8ED; --s5:#8A8D8F; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--f-body);font-size:14px;line-height:1.5}
+.lw{fill:var(--logo-word)} .lm{fill:var(--logo-mark)}
+.appbar .lw,.appbar .lm{fill:#fff}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.appbar{background:var(--blue);color:#fff}
+.appbar .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding-block:14px}
+.appbar svg{width:178px;height:auto;flex:none}
+.appbar .prod{font-family:var(--f-head);font-size:11px;letter-spacing:.12em;opacity:.85;border-left:1px solid rgba(255,255,255,.35);padding-left:20px}
+.appbar .who{margin-left:auto;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.proto{background:rgba(255,255,255,.15);padding:3px 10px;border-radius:3px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.tabs{background:var(--surface);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
+.tabs a{font-family:var(--f-head);font-size:11px;letter-spacing:.1em;color:var(--muted);text-decoration:none;padding:14px 14px 12px;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs a[aria-current="page"]{color:var(--head-ink);border-bottom-color:var(--blue80)}
+.tabs a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--blue50);outline-offset:2px}
+main{padding-block:24px 48px}
+h1,h2,.mich{font-family:var(--f-head);font-weight:400;text-transform:uppercase;letter-spacing:.04em;text-wrap:balance}
+h1{font-size:22px;color:var(--head-ink);margin:0}
+h2{font-size:15px;color:var(--head-ink);margin:0}
+h3{font-size:14px;font-weight:700;margin:0 0 8px}
+.eyebrow{font-family:var(--f-head);font-size:10px;letter-spacing:.18em;color:var(--grey);text-transform:uppercase}
+.muted{color:var(--muted)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button,.btn{font:inherit;font-weight:700;font-size:13px;border-radius:4px;border:1px solid var(--blue);background:var(--blue);color:#fff;padding:8px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--head-ink);border-color:var(--line)}
+button.ghost:hover{border-color:var(--blue50)}
+button.small{padding:4px 9px;font-size:12px}
+select,input,textarea{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:7px 9px;width:100%}
+textarea{resize:vertical;min-height:70px;line-height:1.45}
+label{font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px}
+
+/* Client layout */
+.client{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:start}
+.side{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;position:sticky;top:12px}
+.side h3{margin-top:14px}
+.mlist{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.mlist button{width:100%;text-align:left;background:transparent;border:1px solid transparent;color:var(--text);font-weight:600;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.mlist button[aria-pressed="true"]{background:var(--band);border-color:var(--line);color:var(--head-ink)}
+.mlist button:disabled{cursor:not-allowed;opacity:.75}
+.mlist small{font-weight:400;font-size:11px;color:var(--muted)}
+@media (max-width:860px){.client{grid-template-columns:1fr}.side{position:static}}
+
+/* Report */
+.report{background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.rcover{background:var(--blue);color:#fff;padding:28px 28px 24px;display:grid;gap:18px}
+.rcover .eyebrow{color:rgba(255,255,255,.75)}
+.rcover h1{color:#fff;font-size:26px;line-height:1.35}
+.rcover .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 24px;font-size:13px}
+.rcover .meta div span{display:block;font-size:11px;opacity:.75;text-transform:uppercase;letter-spacing:.08em}
+.rbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 28px;border-bottom:1px solid var(--line);background:var(--band)}
+.rbar .sp{margin-left:auto}
+.sec{padding:26px 28px;border-bottom:1px solid var(--line);display:grid;gap:18px}
+.sec:last-child{border-bottom:0}
+.sech{display:flex;align-items:baseline;gap:14px}
+.sech .num{font-family:var(--f-head);font-size:12px;color:#fff;background:var(--blue);padding:4px 8px;border-radius:2px;letter-spacing:.1em}
+.sub{font-family:var(--f-head);font-size:10px;letter-spacing:.16em;color:var(--head2);text-transform:uppercase;margin:0 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:grid;gap:2px;align-content:start}
+.kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.kpi .v{font-family:var(--f-head);font-size:18px;overflow-wrap:anywhere;color:var(--head-ink);font-variant-numeric:tabular-nums;line-height:1.3}
+.kpi .u{font-size:12px;color:var(--muted)}
+ul.pts{margin:0;padding-left:18px;display:grid;gap:6px;max-width:75ch}
+.comm{background:var(--band);border-left:3px solid var(--blue80);padding:12px 16px;border-radius:0 4px 4px 0}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th{background:var(--th);color:var(--th-ink);font-weight:700;text-align:left;padding:7px 10px;white-space:nowrap}
+td{padding:7px 10px;border-top:1px solid var(--line);vertical-align:top}
+tbody tr:nth-child(even) td{background:var(--band)}
+td.n,th.n{text-align:right}
+tr.tot td{font-weight:700;border-top:2px solid var(--grey50)}
+.note{font-size:12px;color:var(--muted);max-width:110ch}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;white-space:nowrap;background:var(--grey20);color:#3D3D3D}
+.chip.red{background:var(--red-bg);color:var(--red)} .chip.amber{background:var(--amber-bg);color:var(--amber)} .chip.green{background:var(--green-bg);color:var(--green)}
+.chip.blue{background:var(--blue20);color:#003DA5}
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.chart{border:1px solid var(--line);border-radius:4px;padding:12px 14px;min-width:0}
+.chart h4{margin:0 0 6px;font-size:13px}
+.chart svg{width:100%;height:auto;display:block}
+.chart svg text{fill:var(--muted);font-family:var(--f-body);font-size:11px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.foot{padding:16px 28px;font-size:12px;color:var(--muted);display:flex;gap:10px 24px;flex-wrap:wrap;justify-content:space-between}
+.edited{outline:1px dashed var(--blue50);outline-offset:4px;border-radius:2px}
+.lock{padding:48px 28px;text-align:center;display:grid;gap:10px;justify-items:center}
+
+/* Admin */
+.queue td,.queue th{white-space:nowrap}
+.admin{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:20px;align-items:start;margin-top:20px}
+.editor{background:var(--surface);border:1px solid var(--line);border-radius:6px;display:grid;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.editor .eh{padding:14px 16px;border-bottom:1px solid var(--line);display:grid;gap:8px;position:sticky;top:0;background:var(--surface);z-index:2}
+.eg{padding:14px 16px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.eg h3{margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.arow{border:1px solid var(--line);border-radius:4px;padding:10px;display:grid;gap:8px}
+.arow .grid3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
+.auto{font-size:12px;color:var(--muted);background:var(--band);padding:8px 10px;border-radius:4px}
+.preview-label{margin-bottom:8px}
+@media (max-width:980px){.admin{grid-template-columns:1fr}.editor{position:static;max-height:none}}
+.banner{background:var(--amber-bg);color:var(--text);border:1px solid var(--line);border-left:3px solid var(--amber);padding:10px 14px;border-radius:4px;font-size:13px}
+
+/* How it works */
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;counter-reset:s}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;display:grid;gap:6px;align-content:start}
+.step .when{font-family:var(--f-head);font-size:11px;letter-spacing:.1em;color:var(--head2)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:20px;display:grid;gap:12px}
+.mail{border:1px solid var(--line);border-radius:4px;font-size:13px;overflow:hidden}
+.mail .mh{background:var(--band);padding:10px 14px;display:grid;gap:2px;font-size:12px}
+.mail .mb{padding:14px;display:grid;gap:8px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:#0A1F44;color:#fff;padding:12px 18px;border-radius:6px;font-size:13px;max-width:min(560px,calc(100vw - 32px));box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:50}
+.sitefoot{border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+.sitefoot .wrap{padding-block:16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media print{.appbar,.tabs,.side,.rbar,.sitefoot,.editor,.toast,.queue-wrap{display:none!important}.client,.admin{display:block}.report{border:0}.sec{break-inside:avoid-page}body{background:#fff}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="appbar"><div class="wrap">
+  <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 375.7 80" role="img" aria-label="Silverstone"> <g> <g> <path class="lw" d="M99.8,37.4c-3-1.3-3.5-2.1-3.5-3.1c0-1.4,1.1-2.2,2.9-2.2c1.5,0,3.2,0.8,4.2,1.5l0.7,0.5l1.7-4.7l-0.4-0.3 c-1.3-0.8-3.5-1.8-6.1-1.8c-5.3,0-8.1,3.5-8.1,7c0,3.2,1.8,5.4,5.8,7c3.6,1.5,3.9,2.4,3.9,3.5c0,1.5-1,2.3-2.8,2.3 c-1.8,0-3.8-0.7-5.5-2l-0.7-0.5l-1.8,4.8l0.4,0.3c2.3,1.5,5,2.3,7.5,2.3c5.3,0,8.1-3.7,8.1-7.4C106,41.3,104.4,39.4,99.8,37.4z"></path> <rect x="116.9" y="27.8" class="lw" width="5.2" height="24"></rect> <polygon class="lw" points="139.5,27.8 134.3,27.8 134.3,51.8 149.4,51.8 149.4,47 139.5,47 "></polygon> <polygon class="lw" points="166.3,41.9 160.3,27.8 154.4,27.8 165.5,52 165.5,52.2 166.9,52.2 177.9,27.8 172.2,27.8 "></polygon> <polygon class="lw" points="187.1,51.8 202.2,51.8 202.2,47 192.2,47 192.2,42 201.3,42 201.3,37.3 192.2,37.3 192.2,32.7 202.2,32.7 202.2,27.8 187.1,27.8 "></polygon> <path class="lw" d="M230.4,35.5c0-4.9-3.7-7.8-9.9-7.8c-2,0-3.9,0.1-6.1,0.4l-0.6,0.1v23.7h5.2v-8.2c0.8,0,1.7,0.1,2.5,0l4.9,8.2 h6.1l-6.2-9.5C228.9,40.9,230.4,38.4,230.4,35.5z M225.1,35.7c0,2.3-1.5,3.5-4.4,3.5c-0.6,0-1.1,0-1.6-0.1v-6.6 c0.6-0.1,1.3-0.1,2-0.1C223.5,32.4,225.1,33.7,225.1,35.7z"></path> <path class="lw" d="M249.9,37.4c-3-1.3-3.5-2.1-3.5-3.1c0-1.4,1.1-2.2,2.9-2.2c1.5,0,3.2,0.8,4.2,1.5l0.7,0.5l1.7-4.7l-0.4-0.3 c-1.3-0.8-3.5-1.8-6.1-1.8c-5.3,0-8.1,3.5-8.1,7c0,3.2,1.8,5.4,5.8,7c3.6,1.5,3.9,2.4,3.9,3.5c0,1.5-1,2.3-2.8,2.3 c-1.8,0-3.8-0.7-5.5-2l-0.7-0.5l-1.8,4.8l0.4,0.3c2.3,1.5,5,2.3,7.5,2.3c5.3,0,8.1-3.7,8.1-7.4C256,41.3,254.4,39.4,249.9,37.4z"></path> <polygon class="lw" points="265.1,32.7 272.3,32.7 272.3,51.8 277.5,51.8 277.5,32.7 284.7,32.7 284.7,27.8 265.1,27.8 "></polygon> <path class="lw" d="M305.2,27.5c-7,0-12.2,5.3-12.2,12.4c0,7.2,5.1,12.4,12,12.4c7,0,12.2-5.3,12.2-12.4 C317.2,32.7,312.1,27.5,305.2,27.5z M311.7,39.9c0,4.4-2.8,7.6-6.7,7.6c-3.9,0-6.7-3.2-6.7-7.6c0-4.4,2.8-7.6,6.7-7.6 C308.9,32.2,311.7,35.4,311.7,39.9z"></path> <polygon class="lw" points="343.1,41.2 329.9,27.3 328.4,27.6 328.4,51.8 333.6,51.8 333.6,38.3 347,52.3 348.3,52.1 348.3,27.8 343.1,27.8 "></polygon> <polygon class="lw" points="375.4,32.7 375.4,27.8 360.3,27.8 360.3,51.8 375.4,51.8 375.4,47 365.5,47 365.5,42 374.5,42 374.5,37.3 365.5,37.3 365.5,32.7 "></polygon> </g> <polygon class="lm" points="64.3,37 26.5,37 33.8,29.7 38.2,34.1 46.8,34.1 33.8,21.1 17.9,37 11.9,37 33.8,15.1 52.8,34.1 61.4,34.1 33.8,6.5 0.3,40 3.3,43.1 41,43.1 33.8,50.3 29.4,45.9 20.8,45.9 33.8,58.9 49.7,43.1 55.6,43.1 33.8,64.9 14.8,45.9 6.2,45.9 33.8,73.5 67.3,40 "></polygon></g></svg>
+  <span class="prod">POWER STATION REPORTING</span>
+  <div class="who"><span class="proto">Prototype</span><span id="whoami"></span></div>
+</div></header>
+<nav class="tabs" aria-label="Views"><div class="wrap">
+  <a href="#client" data-v="client">CLIENT PORTAL</a>
+  <a href="#admin" data-v="admin">SILVERSTONE REVIEW</a>
+  <a href="#how" data-v="how">HOW IT WORKS</a>
+</div></nav>
+<main class="wrap">
+  <section id="v-client" hidden></section>
+  <section id="v-admin" hidden></section>
+  <section id="v-how" hidden></section>
+</main>
+<footer class="sitefoot"><div class="wrap"><span>Silverstone Energy Pty Ltd · 08 6365 5416 · info@sstone.com.au · sstone.com.au</span><span>Prototype data from sample reports: Garden Well (EN1070), Paste Plant (EN1094), Griffin Pit (EN1063)</span></div></footer>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ---------- Telemetry inputs (would come from the WebSupervisor API) ---------- */
+const PP_T = {
+  benchSpec:"SS-STD-SPEC-010", hasDailyChart:true,
+  periodLabel:"October 2026", periodRange:"1–31 October 2026", calHours:744,
+  station:{availability:100, opHours:302, avgSiteLoad:103, peak:229, p95:108, min:null},
+  benchPoint:50, trend:null, client:"regis",
+  primeFactor:0.8,
+  gens:[
+    {id:"G1",asset:"GEN_01",model:"Himoinsa HSW-500 T5",kva:505,engine:"Scania DC13-72A",alt:"Stamford",role:"Standby",hours:1.6,kwh:62,max:199,min:null,fuel:24,bands:[0.3,0.2,0.1,0,0]},
+    {id:"G2",asset:"GEN_02",model:"Himoinsa HSW-500 T5",kva:505,engine:"Scania DC13-72A",alt:"Stamford",role:"Duty",hours:133.7,kwh:13569,max:150,min:73,fuel:3617,bands:[0.3,131.6,1.1,0,0]},
+    {id:"G3",asset:"GEN_03",model:"Himoinsa HSW-500 T5",kva:505,engine:"Scania DC13-72A",alt:"Stamford",role:"Duty",hours:178.6,kwh:17438,max:200,min:99,fuel:4600,bands:[0.2,161.8,7.0,0,0]}
+  ],
+  bench:[{pct:75,kw:303,eff:4.33},{pct:50,kw:202,eff:4.31},{pct:25,kw:101,eff:null}],
+  benchRef:4.31,
+  // Daily hours / average kW / peak kW, read off the sample report's daily chart for this prototype
+  daily:[[1.6,185,229],[0,0,0],[0,0,0],[0,0,0],[1,199,199],[10,101,101],[10,101,101],[10,101,101],[11,102,140],[11,102,140],[10,101,101],[5,101,101],
+         [0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],
+         [18,115,195],[24,101,125],[24,101,140],[24,101,101],[24,101,101],[24,101,140],[24,101,140],[24,101,140],[24,101,140],[24,103,140]],
+  offDays:[[2,4],[13,21]],
+  prior:null
+};
+const GW_T = {
+  benchSpec:"SS-STD-SPEC-005",
+  periodLabel:"October 2026", periodRange:"1–31 October 2026", calHours:744,
+  station:{availability:100, opHours:744, avgSiteLoad:1576, peak:2321, p95:1866, min:null},
+  benchPoint:50, client:"regis", trend:[["Sep",3.79],["Oct",3.98]],
+  primeFactor:0.8,
+  gens:[
+    {id:"G1",asset:"RP172",model:"Himoinsa HRYW-1275 D5/6",kva:1278,engine:"Yanmar AY40L.ET",alt:"Stamford PI734B",role:"Duty",hours:740.1,kwh:391145,max:771,min:49,fuel:95952,bands:[1.6,0.5,735.9,0.4,0]},
+    {id:"G3",asset:"RP175",model:"Himoinsa HRYW-1275 D5/6",kva:1278,engine:"Yanmar AY40L.ET",alt:"Stamford PI734B",role:"Duty",hours:742.1,kwh:391743,max:878,min:50,fuel:102727,bands:[0.7,1.3,736.6,0.5,0]},
+    {id:"G4",asset:"GE112",model:"Himoinsa HRYW-1275 D5/6",kva:1278,engine:"Yanmar AY40L.ET",alt:"Stamford PI734B",role:"Duty / standby",hours:482.2,kwh:257094,max:787,min:50,fuel:63367,bands:[0.8,0.3,476.9,0.4,0]},
+    {id:"G5",asset:"RP188",model:"Himoinsa HRYW-1275 D5/6",kva:1278,engine:"Yanmar AY40L.ET",alt:"Stamford PI734B",role:"Standby / duty",hours:259.9,kwh:133192,max:834,min:411,fuel:32626,bands:[0,0,258.7,0,0]}
+  ],
+  bench:[{pct:75,kw:767,eff:4.21},{pct:50,kw:511,eff:4.14},{pct:25,kw:256,eff:3.85}],
+  benchRef:4.14,
+  daily:null, offDays:[],
+  prior:{label:"September 2026",availability:100,kwh:663966,hours:1481.4,avgSiteLoad:935,peak:2656,util:51.4,eff:3.79,fuel:175175,s1:474.7,int:715}
+};
+const FACTORS={s1:0.00271,s3:0.000668};
+
+/* ---------- Silverstone-editable content (draft created on the 1st, edited before the 3rd) ---------- */
+const PP_C = {
+  docNo:"EN1094-RPT-EOM-202610", rev:"0", client:"Regis Resources Ltd", site:"Garden Well Paste Plant", station:"Paste Plant Power Station",
+  issueDate:"2026-11-05", prepared:"Lungten Norbu", reviewed:"Ronan McErlain", approved:"Scott Donnelly",
+  intro:"Paste Plant Power Station supplies island-mode power to Regis Resources’ Garden Well paste plant from three Himoinsa HSW-500 T5 generator sets (G1, G2 and G3), each rated 505 kVA prime, for 1,515 kVA installed. This is the first monthly report for the station.",
+  keyPoints:"100% availability, no outages and no HSE incidents. The station ran only when the paste plant needed power: day shifts 5–12 October, off 13–21 October, then continuously from 22 October.\n31,069 kWh generated over 302 operating hours. Load was steady at about 101 kW, stepping to about 140 kW at times; peak 229 kW. One set carried the load for 99.8% of operating hours.\nFleet efficiency 3.77 kWh/L, 87% of the 50% PRP benchmark (4.31 kWh/L). The gap is due to light-load running, not engine condition.\nG2 (GEN_02) and G3 (GEN_03) flagged amber (underloaded): they averaged 25% and 24% PRP and spent 96–99% of their run hours below 30% PRP.\nG1 (GEN_01) ran for only 1.6 hours, all on 1 October, and was otherwise on standby.",
+  loadComm:"Average loading while running was about 100 kW per duty set (G2 25%, G3 24% PRP), far below the 70% PRP limit (ISO 8528-1). The highest load on any set was 200 kW (50% PRP).\nG3 and G2 shared the duty (179 h and 134 h). G1 ran 1.6 h on 1 October and was otherwise on standby. One set was on line for 99.8% of operating hours, with the other two available on standby, so N+1 was held throughout.\nG2 and G3 are flagged amber (underloaded): 96–99% of their run hours were in the 20–30% PRP band. Sustained running below 30% PRP risks wet stacking and carbon build-up. Corrective action: run the duty set against a load bank, or schedule periodic loaded runs, until paste plant production raises the load (see Actions).",
+  fuelComm:"Fleet efficiency was 3.77 kWh/L (87.5% of the 50% PRP benchmark). The sets ran at about 25% PRP, where diesel engines are less efficient; the manufacturer doesn't publish a 25% figure, so the 50% point is the nearest benchmark. As the first report for the station, October sets the baseline for future months.\nG3 (3.79 kWh/L) and G2 (3.75 kWh/L) were within 1% of each other at the same load, so neither needs follow-up. G1's 2.58 kWh/L is based on 1.6 hours of start-up running and isn't meaningful.",
+  emisComm:"Emissions are calculated from the diesel consumption recorded by each generator controller, not estimated from load.\nScope 1 intensity was 719 kg CO₂-e/MWh, higher than the larger Regis stations because of light-load running. G2 and G3 were similar (722 and 715); G1's figure reflects only 1.6 hours of start-up running. This is the baseline for future months.\nLocal air pollutants (NOx, PM, CO, SO₂) are not yet reported.",
+  momComm:"This is the first monthly report for the Paste Plant Power Station, so there is no prior month to compare. October sets the baseline. Average load while running was 103 kW and peak demand 229 kW (19% of installed capacity, 1,212 kW).\nMonth-on-month changes will be reported from November.",
+  omhse:[
+    {item:"Scheduled maintenance",status:"Complete",detail:"1–2 Oct and 21–27 Oct, aligned with the other Regis stations. Servicing was done while the paste plant was offline or with a standby set covering. Supply maintained when required."},
+    {item:"Unplanned maintenance & faults",status:"Nil",detail:"No generator faults or trips. Light-load running on G2 and G3 is flagged for action (see Generator loading)."},
+    {item:"Health & safety",status:"Nil",detail:"No health and safety incidents recorded."},
+    {item:"Environment",status:"Nil",detail:"No fuel spills or environmental releases. Fuel storage and handling in line with site procedures."},
+    {item:"Power station outages",status:"Nil",detail:"No power station outages; availability 100%. The station was not required 2–4 Oct, overnight 5–12 Oct and 13–21 Oct while the paste plant was offline."},
+    {item:"Staff movements",status:"Complete",detail:"Service personnel attended for the 1–2 Oct servicing. From 21 Oct, a full-time service team covers the Regis sites on a back-to-back 8/6 roster: Ciaran Hall (Electrical Service Technician) and Sam Carter (Mechanical Service Technician)."}
+  ],
+  actions:[
+    {action:"Reduce light-load running on G2 and G3: load bank or scheduled loaded runs above 30% PRP",resp:"Silverstone Engineering",status:"Open",due:"Nov 2026"},
+    {action:"Bring G1 (GEN_01) into the duty rotation to share hours across all three sets",resp:"Silverstone Maintenance",status:"Open",due:"Nov 2026"},
+    {action:"Confirm the paste plant production ramp-up and expected load with Regis",resp:"Silverstone / Regis",status:"Open",due:"Nov 2026"},
+    {action:"Track load, efficiency and emissions against the October baseline",resp:"Silverstone Engineering",status:"Ongoing",due:"Monthly"}
+  ],
+  recs:[
+    {title:"Address light-load running.",text:"The duty sets averaged about 25% PRP all month. Running against a load bank, or scheduling regular loaded runs, will reduce wet-stacking risk until production raises the load."},
+    {title:"Rotate all three sets.",text:"G3 and G2 carried all the load (179 h and 134 h) while G1 ran 1.6 hours. Rotating duty will even out hours and service intervals."},
+    {title:"Confirm the expected load profile with Regis.",text:"Knowing when paste production will increase will show how long the light-load measures are needed and whether a second set will be required on line."}
+  ],
+  state:"approved"
+};
+const GW_C = {
+  docNo:"EN1070-RPT-EOM-202610", rev:"0", client:"Regis Resources Ltd", site:"Garden Well", station:"Garden Well Power Station",
+  issueDate:"2026-11-04", prepared:"Lungten Norbu", reviewed:"Ronan McErlain", approved:"Scott Donnelly",
+  intro:"Garden Well Power Station supplies island-mode power to Regis Resources’ Garden Well operations from four Himoinsa HRYW-1275 D5/6 generator sets (G1, G3, G4 and G5), each rated 1,278 kVA prime, for 5,112 kVA installed.",
+  keyPoints:"100% power station availability and no HSE incidents. Site load was interrupted on 14 October (08:37 to about 12:50) by a trip downstream of the power station; the generators stayed on line.\n1,173,174 kWh generated, up 76.7% on September. Average site load rose from 935 kW to 1,576 kW; peak demand was 2,321 kW.\nFleet efficiency 3.98 kWh/L, 96% of the 50% PRP benchmark (4.14 kWh/L) and up 5.0% on September.\nScope 1 emissions 798.6 t CO₂-e (995.4 t including Scope 3). Scope 1 intensity fell from 715 to 681 kg CO₂-e/MWh.\nNo generators flagged. All four sets averaged 50–52% PRP and spent over 99% of their run hours in the 30–70% band.\nG3 (RP175) is again the least efficient set at 3.81 kWh/L, about 7% below the other three; fuel measurement and engine checks are recommended.",
+  loadComm:"Average loading while running was 512–533 kW per set (50–52% PRP), well inside the 70% PRP average-load limit (ISO 8528-1). The highest load on any set was 878 kW on G3 (86% PRP) at 08:35 on 14 October, just before the site load interruption.\nG1 (RP172) and G3 (RP175) ran as duty sets (99.5% and 99.7% utilisation). G5 (RP188) was lowest (34.9%): on standby from 2 to 22 October, then returned to duty while G4 (GE112) was stood down for servicing. N+1 was held for about 98% of the month; the shortfalls added up to about 12 hours.\nNo amber or red flags. Time below 30% PRP was 0.1–2.6 hours per set and came from the two site-side load drops on 14 and 21 October; time above 70% was under 0.5 hours per set. No corrective action needed.",
+  fuelComm:"Fleet efficiency was 3.98 kWh/L (96.2% of the 50% PRP benchmark), up from 3.79 kWh/L (91.6%) in September. Higher site load meant the sets ran at about 52% PRP, close to the benchmark point.\nG1, G4 and G5 achieved 4.06–4.08 kWh/L, within 2% of benchmark. G3 (RP175) was lowest again at 3.81 kWh/L (92% of benchmark). Its fuel measurement should be checked against a physical reconciliation, then injectors, air filtration and turbocharger inspected at the next service.",
+  emisComm:"Emissions are calculated from the diesel consumption recorded by each generator controller, not estimated from load.\nScope 1 intensity fell 4.8% to 681 kg CO₂-e/MWh (September 715), tracking the efficiency gain. G3 (RP175) was highest at 711 kg/MWh, reflecting its lower efficiency.\nLocal air pollutants (NOx, PM, CO, SO₂) are not yet reported.",
+  momComm:"Demand rose sharply again, with average site load up 69% on September and energy up 77%. Higher loading per set improved fleet efficiency by 5.0%. Load went above 2,044 kW (the limit for two sets) on 16 days.\nScope 1 emissions rose 68% to 798.6 t CO₂-e in line with fuel use, while emissions per MWh fell 4.8%.",
+  omhse:[
+    {item:"Scheduled maintenance",status:"Complete",detail:"1–2 Oct: G4 (GE112) serviced, back on line 18:43 on 2 Oct. 21–27 Oct: G4 stood down on 22 Oct with G5 back on duty; G3, G1 and G5 then serviced in turn on 25–27 Oct with G4 covering. Supply maintained."},
+    {item:"Unplanned maintenance & faults",status:"Nil",detail:"No generator faults. 14 Oct 08:37: site load fell from 2,308 kW to 321 kW with G1, G3 and G4 staying on line, indicating a trip downstream of the power station; load restored from 12:50. 21 Oct 13:52: load dropped to about 150 kW for 35 min (likely a site plant stop)."},
+    {item:"Health & safety",status:"Nil",detail:"No health and safety incidents recorded."},
+    {item:"Environment",status:"Nil",detail:"No fuel spills or environmental releases. Fuel storage and handling in line with site procedures."},
+    {item:"Power station outages",status:"Nil",detail:"No power station outages; availability 100%. Site supply interrupted 14 Oct, 08:37 to about 12:50, by the downstream trip above."},
+    {item:"Staff movements",status:"Complete",detail:"From 21 Oct, a full-time service team is on site on a back-to-back 8/6 roster: Ciaran Hall (Electrical Service Technician) and Sam Carter (Mechanical Service Technician)."}
+  ],
+  actions:[
+    {action:"Regis to advise cause of the 14 October downstream trip, for the record",resp:"Regis",status:"Open",due:"Nov 2026"},
+    {action:"G3 (RP175) efficiency: verify fuel measurement; inspect injectors, air filtration and turbocharger",resp:"Silverstone Maintenance",status:"Open",due:"Next service"},
+    {action:"Review PMS start/stop setpoints to keep N+1 on line above about 1,022 kW",resp:"Silverstone Engineering",status:"Open",due:"Nov 2026"},
+    {action:"Track load growth against three-set duty capacity (3,066 kW) and standby use",resp:"Silverstone Engineering",status:"Ongoing",due:"Monthly"}
+  ],
+  recs:[
+    {title:"Investigate the G3 (RP175) efficiency gap.",text:"G3 used about 7% more fuel per kWh than G1 at the same average load, for the second month running. Verify the fuel measurement first, then inspect injectors, air filtration and turbocharger at the next service."},
+    {title:"Review power management stop setpoints.",text:"The system stopped a set at loads of 1,150–1,500 kW, leaving two sets on line with no spare. Keeping three sets on line above about 1,022 kW would hold N+1 for a small fuel penalty."},
+    {title:"Track capacity headroom.",text:"Load went above 2,044 kW on 16 days, which needs all three duty sets; further growth will bring the standby set into regular duty and should prompt a capacity review."}
+  ],
+  state:"approved"
+};
+const GP_END_JUL={G1:[7106.1,1479278],G2:[5668.8,1194687],G3:[4206.4,824719],G4:[4724.2,938102],G5:[4678.7,964647],G6:[6840.6,1419981],G7:[4009.4,850439],G8:[6515.2,1345030]};
+const GP_RAW=[["G1",468.5,95210,22563,319,8],["G2",249,49216,11555,308,7],["G3",716.4,147776,35018,340,6],["G4",740.2,154102,35977,356,50],["G5",533.6,110648,25405,326,51],["G6",741.4,154326,35942,397,17],["G7",618.5,129149,30222,335,50],["G8",739.9,154080,35573,337,49]];
+const GP_T = {
+  benchSpec:"Himoinsa published data", benchPoint:70, client:"nst",
+  periodLabel:"August 2026", periodRange:"1–31 August 2026", calHours:744,
+  station:{availability:100, opHours:744, avgSiteLoad:1337, peak:2092, p95:1635, min:17},
+  primeFactor:0.8,
+  gens:GP_RAW.map(([id,h,kwh,fuel,max,min])=>({id,asset:"Generator "+id.slice(1),model:"Himoinsa HRSY500",kva:500,engine:"–",alt:"–",role:"Duty",hours:h,kwh,max,min,fuel,bands:null,
+    startHrs:GP_END_JUL[id][0],endHrs:GP_END_JUL[id][0]+h,accKwh:GP_END_JUL[id][1]+kwh})),
+  bench:[{pct:70,kw:280,eff:4.41}],
+  benchRef:4.41,
+  daily:null, offDays:[],
+  trend:[["Jan",3.18],["Feb",4.12],["Mar",4.15],["Apr",4.23],["May",4.27],["Jun",4.29],["Jul",4.31],["Aug",4.28]],
+  prior:{label:"July 2026",availability:100,kwh:902002,hours:4536.7,avgSiteLoad:1213,peak:1854,util:76.2,eff:902002/209505,fuel:209505,s1:209505*0.00271,int:209505*0.00271*1e6/902002}
+};
+const GP_C = {
+  docNo:"EN1063-RPT-EOM-202608", rev:"0", client:"Northern Star Resources", site:"Jundee", station:"Griffin Pit Power Station",
+  issueDate:"2026-09-01", prepared:"Wesley Eate", reviewed:"Ronan McErlain", approved:"Scott Donnelly",
+  intro:"Griffin Pit Power Station supplies power to Northern Star's Jundee mining operations from eight Himoinsa HRSY500 generator sets (G1–G8), each rated 500 kVA prime, for 4,000 kVA installed. Remote monitoring from the Silverstone Perth office has been active since September 2025.",
+  keyPoints:"Highest monthly energy output to date: 994,507 kWh across 4,807.5 engine hours, with 100% system availability for the 12th consecutive month.\nSite load rose 10% on July to an average of 1,337 kW, with a new record peak of 2,092 kW, the first time the site has exceeded 2 MW.\nFleet efficiency held steady at 4.28 kWh/L (−2.9% from the 70% PRP benchmark). G5 led the fleet at 4.36 kWh/L.\nNo generators flagged. All sets averaged 207–209 kW when running (about 52% PRP).\nTwo scheduled service visits completed (6–8 and 21–23 August) with no issues identified.",
+  loadComm:"All generators averaged 207–209 kW when running (about 52% PRP), consistent with the established load-sharing pattern. G6 recorded the highest individual peak at 397 kW (99% PRP).\nThe new record peak of 2,092 kW is 65% of the eight-set fleet's prime capacity (3,200 kW). Average site load has increased steadily: May 1,219 → Jun 1,125 → Jul 1,213 → Aug 1,337 kW.\nP95 load of 1,635 kW means at least five sets are needed on line for most of the month.",
+  fuelComm:"Fleet efficiency was 4.28 kWh/L, consistent with July (4.31). G5 was most efficient at 4.36 kWh/L, followed by G8 at 4.33 and G6 at 4.29.\nThe small dip from July likely reflects more time with extra sets on line at lower individual loading to cover the higher peaks.",
+  emisComm:"Emissions are calculated from the diesel consumption recorded by each generator controller, not estimated from load.\nScope 1 emissions rose in line with fuel use; intensity was broadly unchanged on July.",
+  momComm:"August was the highest-production month in the series. Energy and fuel both rose about 10% on July as site load grew.\nThe site exceeded 2 MW for the first time.",
+  omhse:[
+    {item:"Scheduled maintenance",status:"Complete",detail:"6–8 Aug and 21–23 Aug: scheduled service, all generators. No issues identified."},
+    {item:"Unplanned maintenance & faults",status:"Nil",detail:"No corrective maintenance required."},
+    {item:"Health & safety",status:"Nil",detail:"Nothing to report for August 2026."},
+    {item:"Environment",status:"Nil",detail:"No environmental incidents."},
+    {item:"Power station outages",status:"Nil",detail:"No unplanned outages; no customer impact."},
+    {item:"Staff movements",status:"Complete",detail:"Service technician on site 6–8 Aug and 21–23 Aug. Remote monitoring and support from the Silverstone Perth office."}
+  ],
+  hse:{inj:0,lti:0,env:0,nm:0,obs:0},
+  actions:[
+    {action:"Peak load monitoring: confirm the eight-set fleet keeps adequate headroom as site demand grows",resp:"Silverstone Engineering",status:"Ongoing",due:"Monthly"},
+    {action:"Continue fleet efficiency trending",resp:"Silverstone Engineering",status:"Ongoing",due:"Monthly"}
+  ],
+  recs:[
+    {title:"Continue the current operating strategy.",text:"The fleet is performing consistently at scale."},
+    {title:"Monitor the rising site load.",text:"The 2 MW peak is a significant milestone; track headroom against fleet capacity."},
+    {title:"Plan the next scheduled service.",text:"Per OEM intervals."}
+  ],
+  state:"approved"
+};
+const CLIENTS={regis:{name:"Regis Resources",user:"client.user@regis (example)"},nst:{name:"Northern Star",user:"client.user@nst (example)"}};
+let client="regis";
+const STATIONS={pp:{T:PP_T,D:PP_C,name:"Paste Plant"},gw:{T:GW_T,D:GW_C,name:"Garden Well"},gp:{T:GP_T,D:GP_C,name:"Griffin Pit"}};
+let cur="gw";
+const KEY="ss-report-proto-v3-";
+function load(k){const D=STATIONS[k].D;if(!D.hse)D.hse={inj:0,lti:0,env:0,nm:0,obs:0};try{const s=localStorage.getItem(KEY+k);if(s)return Object.assign(structuredClone(D),JSON.parse(s));}catch(e){}return structuredClone(D);}
+const CS={pp:load("pp"),gw:load("gw"),gp:load("gp")};
+let C=CS[cur];
+function setStation(k){cur=k;C=CS[k];}
+const T=()=>STATIONS[cur].T;
+function save(){try{localStorage.setItem(KEY+cur,JSON.stringify(C));}catch(e){}}
+
+/* ---------- Calculation engine ---------- */
+const fmt=(v,d=0)=>v==null||isNaN(v)?"–":Number(v).toLocaleString("en-AU",{minimumFractionDigits:d,maximumFractionDigits:d});
+function calc(T){
+  const gens=T.gens.map(g=>{
+    const prime=g.kva*T.primeFactor, avg=g.hours?g.kwh/g.hours:0, pct=avg/prime*100;
+    const s1=g.fuel*FACTORS.s1, s3=g.fuel*FACTORS.s3;
+    return {...g,prime,avg,pct,util:g.hours/T.calHours*100,eff:g.kwh/g.fuel,lpk:g.fuel/g.kwh,s1,s3,int:s1*1e6/g.kwh,status:loadStatus(pct,g.role)};
+  });
+  const sum=k=>gens.reduce((a,g)=>a+g[k],0);
+  const hours=sum("hours"),kwh=sum("kwh"),fuel=sum("fuel"),prime=gens[0].prime;
+  const fleet={hours,kwh,fuel,avg:kwh/hours,pct:kwh/hours/prime*100,util:hours/(T.calHours*gens.length)*100,eff:kwh/fuel,lpk:fuel/kwh,
+    s1:fuel*FACTORS.s1,s3:fuel*FACTORS.s3,bands:gens.every(g=>g.bands)?[0,1,2,3,4].map(i=>gens.reduce((a,g)=>a+g.bands[i],0)):null,
+    installedKva:sum("kva"),installedKw:sum("prime")};
+  fleet.int=fleet.s1*1e6/kwh; fleet.int13=(fleet.s1+fleet.s3)*1e6/kwh; fleet.status=loadStatus(fleet.pct,"Duty");
+  fleet.benchPct=fleet.eff/T.benchRef*100;
+  return {gens,fleet};
+}
+function loadStatus(p,role){
+  if(role==="Standby") return {t:"Standby",c:"blue"};
+  if(p<20) return {t:"Severely underloaded",c:"red"};
+  if(p<30) return {t:"Underloaded",c:"amber"};
+  if(p<=70) return {t:"Normal",c:"green"};
+  if(p<=100) return {t:"High",c:"amber"};
+  return {t:"Overloaded",c:"red"};
+}
+
+/* ---------- Small SVG chart helpers ---------- */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function nice(max){const p=Math.pow(10,Math.floor(Math.log10(max)));const n=max/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p;}
+function bars({cats,series,stacked=false,refs=[],unit="",max,h=220,dec=0}){
+  const W=420,H=h,L=46,R=12,T=14,B=30,pw=W-L-R,ph=H-T-B;
+  const tot=cats.map((_,i)=>stacked?series.reduce((a,s)=>a+s.vals[i],0):Math.max(...series.map(s=>s.vals[i])));
+  const top=max||nice(Math.max(...tot,...refs.map(r=>r.v))*1.08);
+  const y=v=>T+ph-(v/top)*ph, gw=pw/cats.length, bw=stacked?gw*0.46:gw*0.7/series.length;
+  let o=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  for(let k=0;k<=4;k++){const v=top*k/4;o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v,top<10?1:0)}</text>`;}
+  cats.forEach((c,i)=>{const x0=L+gw*i;let acc=0;
+    series.forEach((s,j)=>{const v=s.vals[i];
+      if(stacked){const yy=y(acc+v);o+=`<rect x="${x0+(gw-bw)/2}" y="${yy}" width="${bw}" height="${Math.max(0,y(acc)-yy)}" fill="${s.color}"><title>${esc(c)} · ${esc(s.name)}: ${fmt(v,dec)} ${unit}</title></rect>`;acc+=v;}
+      else{const x=x0+gw*0.15+bw*j;o+=`<rect x="${x}" y="${y(v)}" width="${bw-2}" height="${Math.max(0,y(0)-y(v))}" fill="${s.color}" rx="1"><title>${esc(c)} · ${esc(s.name)}: ${fmt(v,dec)} ${unit}</title></rect><text x="${x+(bw-2)/2}" y="${y(v)-4}" text-anchor="middle" style="font-size:10px">${fmt(v,dec)}</text>`;}
+    });
+    if(stacked) o+=`<text x="${x0+gw/2}" y="${y(acc)-4}" text-anchor="middle" style="font-size:10px">${fmt(acc,dec)}</text>`;
+    o+=`<text x="${x0+gw/2}" y="${H-10}" text-anchor="middle">${esc(c)}</text>`;});
+  refs.forEach(r=>{o+=`<line x1="${L}" x2="${W-R}" y1="${y(r.v)}" y2="${y(r.v)}" stroke="${r.color||'var(--red)'}" stroke-dasharray="5 4" stroke-width="1.5"/>`;});
+  o+=`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--grey)" stroke-width="1"/></svg>`;
+  return o;
+}
+function hbars({cats,series,unit}){
+  const W=420,rowH=34,T=8,L=96,R=40,H=T+cats.length*rowH+24,pw=W-L-R;
+  const tot=cats.map((_,i)=>series.reduce((a,s)=>a+s.vals[i],0)),top=nice(Math.max(...tot));
+  const x=v=>L+v/top*pw;
+  let o=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  for(let k=0;k<=4;k++){const v=top*k/4;o+=`<line x1="${x(v)}" x2="${x(v)}" y1="${T}" y2="${H-20}" stroke="var(--line)"/><text x="${x(v)}" y="${H-6}" text-anchor="middle">${fmt(v)}</text>`;}
+  cats.forEach((c,i)=>{let acc=0;const yy=T+i*rowH+7;
+    series.forEach(s=>{const v=s.vals[i];o+=`<rect x="${x(acc)}" y="${yy}" width="${Math.max(0,x(acc+v)-x(acc))}" height="${rowH-14}" fill="${s.color}"><title>${esc(c)} · ${esc(s.name)}: ${fmt(v,1)} ${unit}</title></rect>`;acc+=v;});
+    o+=`<text x="${L-8}" y="${yy+(rowH-14)/2+4}" text-anchor="end">${esc(c)}</text><text x="${x(acc)+5}" y="${yy+(rowH-14)/2+4}" style="font-size:10px">${fmt(acc,1)} h</text>`;});
+  return o+`</svg>`;
+}
+function dailyChart(T){
+  const W=860,H=240,L=40,R=44,Tp=16,B=34,pw=W-L-R,ph=H-Tp-B,n=T.daily.length,gw=pw/n;
+  const yh=v=>Tp+ph-v/24*ph, yk=v=>Tp+ph-v/250*ph;
+  let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily operating hours and load">`;
+  T.offDays.forEach(([a,b])=>{o+=`<rect x="${L+gw*(a-1)}" y="${Tp}" width="${gw*(b-a+1)}" height="${ph}" fill="var(--band)"/>`;});
+  o+=`<text x="${L+gw*(13-1)+gw*4.5}" y="${Tp+14}" text-anchor="middle" style="font-size:10px">Station not required (plant offline)</text>`;
+  [0,6,12,18,24].forEach(v=>{o+=`<line x1="${L}" x2="${W-R}" y1="${yh(v)}" y2="${yh(v)}" stroke="var(--line)"/><text x="${L-6}" y="${yh(v)+4}" text-anchor="end">${v}</text>`;});
+  [0,50,100,150,200,250].forEach(v=>{o+=`<text x="${W-R+6}" y="${yk(v)+4}">${v}</text>`;});
+  T.daily.forEach(([h],i)=>{if(h>0)o+=`<rect x="${L+gw*i+gw*0.18}" y="${yh(h)}" width="${gw*0.64}" height="${yh(0)-yh(h)}" fill="var(--s3)"><title>${i+1} Oct: ${h} h</title></rect>`;
+    if((i+1)%2===1)o+=`<text x="${L+gw*i+gw/2}" y="${H-16}" text-anchor="middle">${i+1}</text>`;});
+  let path="",open=false;T.daily.forEach(([h,a],i)=>{const x=L+gw*i+gw/2;if(h>0){path+=(open?"L":"M")+x+" "+yk(a)+" ";open=true;}else open=false;});
+  o+=`<path d="${path}" fill="none" stroke="var(--s1)" stroke-width="2"/>`;
+  T.daily.forEach(([h,a,p],i)=>{if(h>0){const x=L+gw*i+gw/2;o+=`<circle cx="${x}" cy="${yk(a)}" r="3" fill="var(--s1)"><title>${i+1} Oct avg ${a} kW</title></circle><rect x="${x-3.5}" y="${yk(p)-3.5}" width="7" height="7" fill="var(--red)"><title>${i+1} Oct peak ${p} kW</title></rect>`;}});
+  o+=`<text x="${L-30}" y="${Tp-4}">Hours</text><text x="${W-R+6}" y="${Tp-4}">kW</text><text x="${L+pw/2}" y="${H-2}" text-anchor="middle">Day of month</text></svg>`;
+  return o;
+}
+const legend=items=>`<div class="legend">${items.map(([n,c,sq])=>`<span><i style="background:${c}${sq?';border-radius:0':''}"></i>${esc(n)}</span>`).join("")}</div>`;
+
+/* ---------- Report renderer (shared by client portal and Silverstone preview) ---------- */
+const lines=t=>String(t||"").split("\n").map(s=>s.trim()).filter(Boolean);
+const bullets=t=>`<ul class="pts">${lines(t).map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`;
+const kpi=(l,v,u)=>`<div class="kpi"><span class="l">${esc(l)}</span><span class="v">${v}</span><span class="u">${esc(u)}</span></div>`;
+const chip=s=>`<span class="chip ${s.c}">${esc(s.t)}</span>`;
+const stChip=t=>{const c={Open:"amber",Ongoing:"blue",Closed:"green",Complete:"green",Nil:"green",Overdue:"red","In progress":"blue",Issue:"red"}[t]||"";return `<span class="chip ${c}">${esc(t)}</span>`};
+const gname=g=>`${g.id} (${g.asset})`;
+const dmy=d=>{try{const [y,m,dd]=d.split("-");return `${dd}/${m}/${y}`}catch(e){return d}};
+
+function trendChart(tr,ref,pt){const W=420,H=200,L=40,R=14,Tp=16,B=26,pw=W-L-R,ph=H-Tp-B;const vals=tr.map(t=>t[1]).concat(ref);const lo=Math.floor(Math.min(...vals)*2)/2-0.25,hi=Math.ceil(Math.max(...vals)*4)/4+0.1;
+  const x=i=>L+(tr.length===1?pw/2:i*pw/(tr.length-1)),y=v=>Tp+ph-(v-lo)/(hi-lo)*ph;let o=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v,2)}</text>`;}
+  o+=`<line x1="${L}" x2="${W-R}" y1="${y(ref)}" y2="${y(ref)}" stroke="var(--s2)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W-R}" y="${y(ref)-5}" text-anchor="end" style="font-size:10px">${pt}% PRP benchmark ${ref}</text>`;
+  o+=`<path d="${tr.map((t,i)=>(i?"L":"M")+x(i)+" "+y(t[1])).join(" ")}" fill="none" stroke="var(--s1)" stroke-width="2"/>`;
+  tr.forEach((t,i)=>{const last=i===tr.length-1;o+=`<circle cx="${x(i)}" cy="${y(t[1])}" r="${last?4.5:3}" fill="var(--s1)"/><text x="${x(i)}" y="${H-8}" text-anchor="middle">${t[0]}</text>${last?`<text x="${x(i)}" y="${y(t[1])-9}" text-anchor="middle" style="font-size:11px;font-weight:700">${fmt(t[1],2)}</text>`:""}`;});
+  return o+`</svg>`;}
+function pctChg(a,b){const c=(a-b)/b*100;return (c>0?"+":c<0?"−":"")+fmt(Math.abs(c),1)+"%";}
+function momBlock(T,S,fleet){
+  const P=T.prior;
+  const rows=[["System availability",S.availability,P&&P.availability,v=>fmt(v)+"%","pts"],["Total energy generated",fleet.kwh,P&&P.kwh,v=>fmt(v)+" kWh"],["Total engine hours",fleet.hours,P&&P.hours,v=>fmt(v,1)+" h"],["Average site load",S.avgSiteLoad,P&&P.avgSiteLoad,v=>fmt(v)+" kW"],["Peak site load",S.peak,P&&P.peak,v=>fmt(v)+" kW"],["Fleet utilisation",fleet.util,P&&P.util,v=>fmt(v,1)+"%","pts"],["Fleet efficiency",fleet.eff,P&&P.eff,v=>fmt(v,2)+" kWh/L"],["Total fuel consumed",fleet.fuel,P&&P.fuel,v=>fmt(v)+" L"],["Scope 1 emissions",fleet.s1,P&&P.s1,v=>fmt(v,1)+" t CO₂-e"],["Scope 1 intensity",fleet.int,P&&P.int,v=>fmt(v)+" kg/MWh"]];
+  const chg=(a,b,mode)=>{if(b==null)return "–";if(mode==="pts"){const d=a-b;return Math.abs(d)<0.05?"–":(d>0?"+":"−")+fmt(Math.abs(d),1)+" pts";}return pctChg(a,b);};
+  let o=`<div class="tw"><table><thead><tr><th>Metric</th><th class="n">${esc(T.periodLabel)}</th><th class="n">${P?esc(P.label):"Prior month"}</th><th class="n">Change</th></tr></thead><tbody>${rows.map(([m,a,b,f,mode])=>`<tr><td>${m}</td><td class="n">${f(a)}</td><td class="n">${b==null?"First report":f(b)}</td><td class="n">${chg(a,b,mode)}</td></tr>`).join("")}</tbody></table></div>`;
+  if(P){const mini=[["Energy (MWh)",P.kwh/1000,fleet.kwh/1000,0],["Engine hours",P.hours,fleet.hours,0],["Avg site load (kW)",P.avgSiteLoad,S.avgSiteLoad,0],["Peak site load (kW)",P.peak,S.peak,0],["Fuel (kL)",P.fuel/1000,fleet.fuel/1000,0],["Efficiency (kWh/L)",P.eff,fleet.eff,2],["Scope 1 (t CO₂-e)",P.s1,fleet.s1,0],["Scope 1 intensity (kg/MWh)",P.int,fleet.int,0]];
+    const pl=P.label.slice(0,3),cl=T.periodLabel.slice(0,3);
+    o+=`<div class="chart"><h4>${esc(T.periodLabel)} compared with ${esc(P.label)}</h4><div class="charts" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px">${mini.map(([n,a,b,d])=>`<div><div class="note" style="text-align:center">${n}</div>${cmpBars(pl,cl,a,b,d)}</div>`).join("")}</div>${legend([[P.label,"var(--s2)"],[T.periodLabel,"var(--s1)"]])}</div>`;}
+  return o;
+}
+function cmpBars(l1,l2,a,b,d){const W=170,H=110,top=Math.max(a,b)*1.18,y=v=>H-18-(v/top)*(H-30);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img"><rect x="30" y="${y(a)}" width="45" height="${H-18-y(a)}" fill="var(--s2)"/><rect x="95" y="${y(b)}" width="45" height="${H-18-y(b)}" fill="var(--s1)"/><text x="52.5" y="${y(a)-4}" text-anchor="middle" style="font-size:10px">${fmt(a,d)}</text><text x="117.5" y="${y(b)-4}" text-anchor="middle" style="font-size:10px">${fmt(b,d)}</text><line x1="20" x2="150" y1="${H-18}" y2="${H-18}" stroke="var(--grey)"/><text x="52.5" y="${H-4}" text-anchor="middle">${l1}</text><text x="117.5" y="${H-4}" text-anchor="middle">${l2}</text></svg>`;}
+function renderReport(T,C,{editable=false}={}){
+  const {gens,fleet}=calc(T), S=T.station;
+  const ed=editable?' edited':'';
+  const flagged=gens.filter(g=>g.status.c==="red"||g.status.c==="amber");
+  return `
+  <article class="report">
+    <div class="rcover">
+      <span class="eyebrow">MONTHLY POWER STATION REPORT</span>
+      <h1>${esc(C.station.toUpperCase())}<br>${esc(T.periodLabel.toUpperCase())}</h1>
+      <div class="meta">
+        <div><span>Client</span>${esc(C.client)}</div><div><span>Site</span>${esc(C.site)}</div>
+        <div><span>Reporting period</span>${esc(T.periodRange)}</div><div><span>Document</span>${esc(C.docNo)} · Rev ${esc(C.rev)}</div>
+        <div><span>Prepared / reviewed</span>${esc(C.prepared)} / ${esc(C.reviewed)}</div><div><span>Approved · issued</span>${esc(C.approved)} · ${dmy(C.issueDate)}</div>
+      </div>
+    </div>
+    <div class="rbar">
+      <span class="muted">Sections:</span>
+      ${["Summary","Loading","Fuel","Emissions","Month on month","O&M & HSE","Actions"].map((s,i)=>`<a class="muted" href="#client" data-jump="s${i+1}">${s}</a>`).join(" · ")}
+      <span class="sp"></span>
+      <button class="ghost js-pdf" type="button">Download PDF</button>
+    </div>
+
+    <section class="sec" id="s1">
+      <div class="sech"><span class="num">01</span><h2>Performance summary</h2></div>
+      <p class="${ed}" style="margin:0;max-width:80ch">${esc(C.intro)}</p>
+      <div><p class="sub">Operations</p><div class="kpis">
+        ${kpi("Energy generated",fmt(fleet.kwh),"kWh")}${kpi("Engine hours",fmt(fleet.hours,1),"h")}${kpi("Availability",fmt(S.availability)+"%","system")}
+        ${kpi("Fleet utilisation",fmt(fleet.util,1)+"%","of available hours")}${kpi("Diesel consumed",fmt(fleet.fuel),"L")}${kpi("Fleet efficiency",fmt(fleet.eff,2),"kWh/L")}
+      </div></div>
+      <div><p class="sub">Emissions</p><div class="kpis">
+        ${kpi("Scope 1",fmt(fleet.s1,1),"t CO₂-e")}${kpi("Scope 1 + 3",fmt(fleet.s1+fleet.s3,1),"t CO₂-e")}${kpi("Intensity",fmt(fleet.int),"kg CO₂-e/MWh")}
+      </div></div>
+      <div><p class="sub">Key points this month</p><div class="${ed}">${bullets(C.keyPoints)}</div></div>
+      <div class="charts">
+        <div class="chart"><h4>Energy generated by generator (kWh)</h4>${bars({cats:gens.map(g=>g.id),series:[{name:"Energy",vals:gens.map(g=>g.kwh),color:"var(--s1)"}],unit:"kWh"})}</div>
+        <div class="chart"><h4>Run hours by generator (h)</h4>${bars({cats:gens.map(g=>g.id),series:[{name:"Run hours",vals:gens.map(g=>g.hours),color:"var(--s2)"}],unit:"h",dec:1})}</div>
+      </div>
+    </section>
+
+    <section class="sec" id="s2">
+      <div class="sech"><span class="num">02</span><h2>Generator loading</h2></div>
+      <div class="kpis">${kpi("Average site load",fmt(S.avgSiteLoad),"kW")}${kpi("Peak site load",fmt(S.peak),"kW")}${kpi("95th percentile",fmt(S.p95),"kW")}${S.min!=null?kpi("Minimum site load",fmt(S.min),"kW"):""}${kpi("Fleet avg running",fmt(fleet.avg),"kW ("+fmt(fleet.pct)+"% PRP)")}</div>
+      <div><p class="sub">Generator details</p><div class="tw"><table><thead><tr><th>Gen</th><th>Asset ID</th><th>Make / model</th><th class="n">Rating (kVA)</th><th>Engine</th><th>Alternator</th><th>Role</th></tr></thead><tbody>
+        ${gens.map(g=>`<tr><td>${g.id}</td><td>${g.asset}</td><td>${g.model}</td><td class="n">${g.kva}</td><td>${g.engine}</td><td>${g.alt}</td><td>${g.role}</td></tr>`).join("")}
+      </tbody></table></div></div>
+      ${gens[0].startHrs!=null?`<div><p class="sub">Engine-hour and energy counters</p><div class="tw"><table><thead><tr><th>Generator</th><th class="n">Start hours</th><th class="n">End hours</th><th class="n">Run hours</th><th class="n">Accumulated kWh</th></tr></thead><tbody>
+        ${gens.map(g=>`<tr><td>${gname(g)}</td><td class="n">${fmt(g.startHrs,1)}</td><td class="n">${fmt(g.endHrs,1)}</td><td class="n">${fmt(g.hours,1)}</td><td class="n">${fmt(g.accKwh)}</td></tr>`).join("")}
+      </tbody></table></div><p class="note">Controller counter readings at 00:00 on the first and last day of the period. Useful for service intervals.</p></div>`:""}
+      <div><p class="sub">Load profile</p><div class="tw"><table><thead><tr><th>Generator</th><th class="n">Run h</th><th class="n">Energy (kWh)</th><th class="n">Avg kW</th><th class="n">Max kW</th><th class="n">Min kW</th><th class="n">Utilisation</th><th class="n">Avg % PRP</th><th>Load status</th></tr></thead><tbody>
+        ${gens.map(g=>`<tr><td>${gname(g)}</td><td class="n">${fmt(g.hours,1)}</td><td class="n">${fmt(g.kwh)}</td><td class="n">${fmt(g.avg)}</td><td class="n">${fmt(g.max)}</td><td class="n">${fmt(g.min)}</td><td class="n">${fmt(g.util,1)}%</td><td class="n">${fmt(g.pct,1)}%</td><td>${chip(g.status)}</td></tr>`).join("")}
+        <tr class="tot"><td>Fleet</td><td class="n">${fmt(fleet.hours,1)}</td><td class="n">${fmt(fleet.kwh)}</td><td class="n">${fmt(fleet.avg)}</td><td class="n">–</td><td class="n">–</td><td class="n">${fmt(fleet.util,1)}%</td><td class="n">${fmt(fleet.pct,1)}%</td><td>${chip(fleet.status)}</td></tr>
+      </tbody></table></div>
+      <p class="note">Avg kW = energy ÷ run hours. Avg % PRP = Avg kW ÷ prime kW (kVA × 0.8 = ${fmt(gens[0].prime)} kW). Min kW is the lowest 10-minute average while running. Utilisation is against ${T.calHours} calendar hours.</p></div>
+      <div><p class="sub">Time at load (run hours in each band, % of prime kW)</p><div class="tw"><table><thead><tr><th>Generator</th><th class="n">Run h</th><th class="n">&lt; 20%</th><th class="n">20–30%</th><th class="n">30–70%</th><th class="n">70–100%</th><th class="n">&gt; 100%</th><th>Status</th></tr></thead><tbody>
+        ${gens.map(g=>`<tr><td>${gname(g)}</td><td class="n">${fmt(g.hours,1)}</td>${(g.bands||[null,null,null,null,null]).map(b=>`<td class="n">${fmt(b,1)}</td>`).join("")}<td>${chip(g.status)}</td></tr>`).join("")}
+        <tr class="tot"><td>Fleet</td><td class="n">${fmt(fleet.hours,1)}</td>${(fleet.bands||[null,null,null,null,null]).map(b=>`<td class="n">${fmt(b,1)}</td>`).join("")}<td>${chip(fleet.status)}</td></tr>
+      </tbody></table></div>
+      ${fleet.bands?"":`<p class="note"><strong>Prototype:</strong> this station's sample report has no load-band data. The live app calculates bands from WebSupervisor interval data.</p>`}<p class="note">Key: below 20% severely underloaded (red, wet-stacking risk) · 20–30% underloaded (amber) · 30–70% normal target band · average above 70% high (amber, ISO 8528-1) · above 100% overloaded (red). Generators flagged amber or red: ${flagged.length?flagged.map(g=>g.id).join(", "):"none"}.</p></div>
+      <div class="charts">
+        <div class="chart"><h4>Average and maximum load per generator (kW)</h4>${bars({cats:gens.map(g=>g.id),series:[{name:"Average kW",vals:gens.map(g=>g.avg),color:"var(--s1)"},{name:"Max kW",vals:gens.map(g=>g.max),color:"var(--s3)"}],refs:[{v:gens[0].prime*0.3,label:"30% PRP",color:"var(--amber)"},{v:gens[0].prime*0.7,label:"70% PRP",color:"var(--red)"}],unit:"kW",max:300})}${legend([["Average kW","var(--s1)"],["Max kW","var(--s3)"],["30% PRP (- -)","var(--amber)"],["70% PRP (- -)","var(--red)"]])}</div>
+        ${!fleet.bands?"":`<div class="chart"><h4>Run hours by load band</h4>${hbars({cats:gens.map(g=>g.id),unit:"h",series:["< 20%","20–30%","30–70%","70–100%","> 100%"].map((n,i)=>({name:n,vals:gens.map(g=>g.bands[i]),color:["var(--red)","var(--amber)","var(--s1)","var(--s3)","var(--s2)"][i]}))})}${legend([["< 20%","var(--red)"],["20–30%","var(--amber)"],["30–70%","var(--s1)"],["70–100%","var(--s3)"],["> 100%","var(--s2)"]])}</div>`}
+      </div>
+      <div><p class="sub">Commentary</p><div class="comm${ed}">${bullets(C.loadComm)}</div></div>
+    </section>
+
+    <section class="sec" id="s3">
+      <div class="sech"><span class="num">03</span><h2>Fuel &amp; efficiency</h2></div>
+      <div class="kpis">${kpi("Diesel consumed",fmt(fleet.fuel),"L")}${kpi("Fleet efficiency",fmt(fleet.eff,2),"kWh/L")}${kpi("Specific consumption",fmt(fleet.lpk,3),"L/kWh")}${kpi("Of "+T.benchPoint+"% PRP benchmark",fmt(fleet.benchPct,1)+"%",fmt(T.benchRef,2)+" kWh/L")}</div>
+      <div class="tw"><table><thead><tr><th>Generator</th><th class="n">Fuel (L)</th><th class="n">Energy (kWh)</th><th class="n">Efficiency (kWh/L)</th><th class="n">L/kWh</th><th class="n">Benchmark (kWh/L)</th></tr></thead><tbody>
+        ${gens.map(g=>`<tr><td>${gname(g)}</td><td class="n">${fmt(g.fuel)}</td><td class="n">${fmt(g.kwh)}</td><td class="n">${fmt(g.eff,2)}</td><td class="n">${fmt(g.lpk,3)}</td><td class="n">${fmt(T.benchRef,2)}</td></tr>`).join("")}
+        <tr class="tot"><td>Fleet</td><td class="n">${fmt(fleet.fuel)}</td><td class="n">${fmt(fleet.kwh)}</td><td class="n">${fmt(fleet.eff,2)}</td><td class="n">${fmt(fleet.lpk,3)}</td><td class="n">${fmt(T.benchRef,2)}</td></tr>
+      </tbody></table></div>
+      <div><p class="sub">Manufacturer benchmarks · ${esc(gens[0].model)} (${esc(T.benchSpec)}, PRP 50 Hz)</p><div class="tw"><table><thead><tr><th>Load (% PRP)</th><th class="n">kW</th><th class="n">Efficiency (kWh/L)</th><th class="n">L/kWh</th></tr></thead><tbody>
+        ${T.bench.map(b=>`<tr><td>${b.pct}% PRP</td><td class="n">${b.kw}</td><td class="n">${b.eff?fmt(b.eff,2):"Not published"}</td><td class="n">${b.eff?fmt(1/b.eff,3):"–"}</td></tr>`).join("")}
+      </tbody></table></div></div>
+      <div class="charts"><div class="chart"><h4>Fuel efficiency by generator vs benchmark (kWh/L)</h4>${bars({cats:gens.map(g=>g.id).concat("Fleet"),series:[{name:"Efficiency",vals:gens.map(g=>g.eff).concat(fleet.eff),color:"var(--s1)"}],refs:[{v:T.benchRef,label:T.benchPoint+"% PRP benchmark "+T.benchRef,color:"var(--s2)"}],unit:"kWh/L",dec:2,max:5})}${legend([["Efficiency","var(--s1)"],[T.benchPoint+"% PRP benchmark "+T.benchRef+" (- -)","var(--s2)"]])}</div>${T.trend&&T.trend.length>1?`<div class="chart"><h4>Fleet efficiency trend (kWh/L)</h4>${trendChart(T.trend,T.benchRef,T.benchPoint)}</div>`:""}</div>
+      <div><p class="sub">Commentary</p><div class="comm${ed}">${bullets(C.fuelComm)}</div></div>
+    </section>
+
+    <section class="sec" id="s4">
+      <div class="sech"><span class="num">04</span><h2>Emissions</h2></div>
+      <div class="kpis">${kpi("Scope 1",fmt(fleet.s1,1),"t CO₂-e")}${kpi("Scope 3",fmt(fleet.s3,1),"t CO₂-e")}${kpi("Scope 1 + 3",fmt(fleet.s1+fleet.s3,1),"t CO₂-e")}${kpi("Intensity (Scope 1)",fmt(fleet.int),"kg CO₂-e/MWh")}${kpi("Intensity (Scope 1 + 3)",fmt(fleet.int13),"kg CO₂-e/MWh")}${kpi("Change on prior month",T.prior?pctChg(fleet.int,T.prior.int):"–",T.prior?"Scope 1 intensity":"First report")}</div>
+      <div class="tw"><table><thead><tr><th>Generator</th><th class="n">Fuel (L)</th><th class="n">Energy (kWh)</th><th class="n">Scope 1 (t)</th><th class="n">Scope 3 (t)</th><th class="n">Total (t)</th><th class="n">Intensity (kg/MWh)</th></tr></thead><tbody>
+        ${gens.map(g=>`<tr><td>${gname(g)}</td><td class="n">${fmt(g.fuel)}</td><td class="n">${fmt(g.kwh)}</td><td class="n">${fmt(g.s1,1)}</td><td class="n">${fmt(g.s3,1)}</td><td class="n">${fmt(g.s1+g.s3,1)}</td><td class="n">${fmt(g.int)}</td></tr>`).join("")}
+        <tr class="tot"><td>Fleet</td><td class="n">${fmt(fleet.fuel)}</td><td class="n">${fmt(fleet.kwh)}</td><td class="n">${fmt(fleet.s1,1)}</td><td class="n">${fmt(fleet.s3,1)}</td><td class="n">${fmt(fleet.s1+fleet.s3,1)}</td><td class="n">${fmt(fleet.int)}</td></tr>
+      </tbody></table></div>
+      <p class="note">Scope 1 (t) = fuel (L) × 0.00271. Scope 3 (t) = fuel (L) × 0.000668. Method: National Greenhouse Accounts Factors 2026, diesel oil, stationary energy (38.6 GJ/kL; Scope 1 70.2 kg CO₂-e/GJ; Scope 3 17.3 kg CO₂-e/GJ).</p>
+      <div class="charts"><div class="chart"><h4>Emissions by generator (t CO₂-e)</h4>${bars({cats:gens.map(g=>g.id),stacked:true,series:[{name:"Scope 1",vals:gens.map(g=>g.s1),color:"var(--s1)"},{name:"Scope 3",vals:gens.map(g=>g.s3),color:"var(--s3)"}],unit:"t",dec:1})}${legend([["Scope 1","var(--s1)"],["Scope 3","var(--s3)"]])}</div></div>
+      <div><p class="sub">Commentary</p><div class="comm${ed}">${bullets(C.emisComm)}</div></div>
+    </section>
+
+    <section class="sec" id="s5">
+      <div class="sech"><span class="num">05</span><h2>Month on month</h2></div>
+      ${momBlock(T,S,fleet)}
+      ${T.daily?`<div class="chart"><h4>Daily operation · ${esc(T.periodLabel)}</h4><div class="tw" style="border:0">${dailyChart(T)}</div>${legend([["Operating hours","var(--s3)"],["Average load (kW)","var(--s1)"],["Peak load (kW)","var(--red)",1]])}</div>`:""}
+      <div><p class="sub">Commentary</p><div class="comm${ed}">${bullets(C.momComm)}</div></div>
+    </section>
+
+    <section class="sec" id="s6">
+      <div class="sech"><span class="num">06</span><h2>Operations, maintenance &amp; HSE</h2></div>
+      <div><p class="sub">HSE statistics</p><div class="kpis${ed}">${[["Injuries","inj"],["Lost time injuries","lti"],["Environmental incidents","env"],["Near misses","nm"],["Safety observations","obs"]].map(([l,k])=>kpi(l,fmt(C.hse[k]),"this month")).join("")}</div></div>
+      <div class="tw${ed}"><table><thead><tr><th>Item</th><th>Status</th><th>Detail</th></tr></thead><tbody>
+        ${C.omhse.map(r=>`<tr><td style="white-space:nowrap;font-weight:700">${esc(r.item)}</td><td>${stChip(r.status)}</td><td style="min-width:280px">${esc(r.detail)}</td></tr>`).join("")}
+      </tbody></table></div>
+    </section>
+
+    <section class="sec" id="s7">
+      <div class="sech"><span class="num">07</span><h2>Actions &amp; recommendations</h2></div>
+      ${C.state!=="approved"?`<div class="banner">Silverstone's actions and recommendations for this month have not been added yet. This section will be updated, and you'll get an email when it is.</div>`:`<div><p class="sub">Outstanding actions</p><div class="tw${ed}"><table><thead><tr><th class="n">#</th><th>Action</th><th>Responsible</th><th>Status</th><th>Due</th></tr></thead><tbody>
+        ${C.actions.map((a,i)=>`<tr><td class="n">${i+1}</td><td style="min-width:260px">${esc(a.action)}</td><td>${esc(a.resp)}</td><td>${stChip(a.status)}</td><td style="white-space:nowrap">${esc(a.due)}</td></tr>`).join("")}
+      </tbody></table></div></div>
+      <div><p class="sub">Recommendations</p><ol class="pts${ed}">${C.recs.map(r=>`<li><strong>${esc(r.title)}</strong> ${esc(r.text)}</li>`).join("")}</ol></div>`}
+    </section>
+    <div class="foot"><span>${esc(C.docNo)} · Rev ${esc(C.rev)}</span><span>Silverstone Energy Pty Ltd · ABN 87 665 696 766 · Commercial in confidence. Prepared for ${esc(C.client)}.</span></div>
+  </article>`;
+}
+
+/* ---------- Views ---------- */
+const TODAY=new Date(2026,11,2); // 2 Dec 2026
+let clientMonth="2026-10";
+function viewClient(){if(STATIONS[cur].T.client!==client)setStation(Object.keys(STATIONS).find(k=>STATIONS[k].T.client===client));
+  const el=document.getElementById("v-client");
+  const published = C.state==="published" || true; // October is published
+  el.innerHTML=`<div class="client">
+    <aside class="side">
+      <label for="cl">Signed in as (prototype switch)</label><select id="cl">${Object.entries(CLIENTS).map(([k,v])=>`<option value="${k}" ${k===client?"selected":""}>${v.name}</option>`).join("")}</select><div class="muted" style="font-size:12px;margin-top:4px">${CLIENTS[client].user}</div>
+      <h3>Power station</h3>
+      <select id="site" aria-label="Power station">${Object.entries(STATIONS).filter(([k,v])=>v.T.client===client).map(([k,v])=>`<option value="${k}" ${k===cur?"selected":""}>${v.name} Power Station</option>`).join("")}</select>
+      <div class="note" style="margin-top:4px">Users see only their own company's stations.</div>
+      <h3>Monthly reports</h3>
+      <ul class="mlist">
+        <li><button type="button" disabled><span>November 2026</span><small>Available 3 Dec</small></button></li>
+        <li><button type="button" aria-pressed="true"><span>${esc(T().periodLabel)}</span><small>Rev ${esc(C.rev)}</small></button></li>
+      </ul>
+      <p class="note" style="margin-top:14px">Each month's report appears here on the 3rd. You'll get an email when it's ready.</p>
+    </aside>
+    <div style="min-width:0">${renderReport(T(),C)}</div>
+  </div>`;
+}
+function viewAdmin(){
+  const el=document.getElementById("v-admin");
+  el.innerHTML=`
+  <div class="row" style="justify-content:space-between"><div><span class="eyebrow">Silverstone · Engineering</span><h1>Report review</h1></div>
+    <span class="muted">Today: Wed 2 Dec 2026 · next release 3 Dec 06:00 AWST</span></div>
+  <div class="queue-wrap" style="margin-top:16px"><div class="tw"><table class="queue"><thead><tr><th>Station</th><th>Client</th><th>Period</th><th>Telemetry</th><th>Status</th><th>Releases to client</th><th></th></tr></thead><tbody>
+    <tr><td>Garden Well</td><td>Regis Resources</td><td>November 2026</td><td>Pulled 1 Dec 02:00 · 99.6% intervals</td><td><span class="chip amber">Draft · needs review</span></td><td>3 Dec 06:00</td><td><button class="small" type="button" data-open="gw">Edit</button></td></tr>
+    <tr><td>Paste Plant</td><td>Regis Resources</td><td>November 2026</td><td>Pulled 1 Dec 02:00 · 100% intervals</td><td><span class="chip amber">Draft · needs review</span></td><td>3 Dec 06:00</td><td><button class="small" type="button" data-open="pp">Edit</button></td></tr>
+    <tr><td>Griffin Pit</td><td>Northern Star</td><td>November 2026</td><td>Pulled 1 Dec 02:00 · 100% intervals</td><td><span class="chip amber">Draft · needs review</span></td><td>3 Dec 06:00</td><td><button class="small" type="button" data-open="gp">Edit</button></td></tr>
+    <tr><td colspan="7" class="muted">+ 17 more stations in the live app</td></tr>
+  </tbody></table></div></div>
+  <div class="banner" style="margin-top:16px">Prototype: only the sample months are loaded (October for Regis, August for Griffin Pit), so Edit opens that month. In the live app it opens the month you pick. The numbers, tables and charts come from WebSupervisor and are locked. The outlined sections are where Silverstone writes.</div>
+  <div class="admin">
+    <form class="editor" id="ed" autocomplete="off"></form>
+    <div style="min-width:0"><div class="preview-label row" style="justify-content:space-between"><span class="eyebrow">Live preview · client view</span><span class="muted" id="savedmsg" style="font-size:12px"></span></div><div id="pv"></div></div>
+  </div>`;
+  renderEditor(); renderPreview();
+}
+function stateChip(){return C.state==="approved"?`<span class="chip green">Approved</span>`:`<span class="chip amber">Draft · actions not yet approved</span>`;}
+function renderEditor(){
+  const f=document.getElementById("ed");
+  const ta=(id,l,v,rows=5,hint="One point per line.")=>`<div><label for="${id}">${l}</label><textarea id="${id}" data-k="${id}" rows="${rows}">${esc(v)}</textarea><div class="note" style="margin-top:3px">${hint}</div></div>`;
+  const inp=(id,l,v)=>`<div><label for="${id}">${l}</label><input id="${id}" data-k="${id}" value="${esc(v)}"></div>`;
+  f.innerHTML=`
+  <div class="eh"><div class="row" style="justify-content:space-between"><h2>${esc(STATIONS[cur].name)} · ${esc(T().periodLabel.replace(" 20"," "))}</h2><span id="stchip">${stateChip()}</span></div>
+    <div class="row"><button type="button" id="approve">${C.state==="approved"?"Return to draft":"Approve for release"}</button><button type="button" class="ghost" id="reset">Reset sample</button></div></div>
+  <div class="eg"><h3>07 · Outstanding actions <button type="button" class="small ghost" id="addA">Add action</button></h3>
+    <div class="auto">Open actions carry forward to next month's draft automatically. Generators flagged amber or red suggest an action.</div>
+    <div id="alist" style="display:grid;gap:8px">${C.actions.map((a,i)=>`<div class="arow">
+      <div><label for="a${i}t">Action ${i+1}</label><textarea id="a${i}t" rows="2" data-a="${i}" data-f="action">${esc(a.action)}</textarea></div>
+      <div class="grid3"><div><label for="a${i}r">Responsible</label><input id="a${i}r" data-a="${i}" data-f="resp" value="${esc(a.resp)}"></div>
+      <div><label for="a${i}s">Status</label><select id="a${i}s" data-a="${i}" data-f="status">${["Open","In progress","Ongoing","Overdue","Closed"].map(s=>`<option ${s===a.status?"selected":""}>${s}</option>`).join("")}</select></div>
+      <div><label for="a${i}d">Due</label><input id="a${i}d" data-a="${i}" data-f="due" value="${esc(a.due)}"></div></div>
+      <div><button type="button" class="small ghost" data-del="${i}">Remove</button></div></div>`).join("")}</div></div>
+  <div class="eg"><h3>07 · Recommendations <button type="button" class="small ghost" id="addR">Add</button></h3>
+    ${C.recs.map((r,i)=>`<div class="arow"><div><label for="r${i}h">Heading ${i+1}</label><input id="r${i}h" data-r="${i}" data-f="title" value="${esc(r.title)}"></div><div><label for="r${i}t">Detail</label><textarea id="r${i}t" rows="3" data-r="${i}" data-f="text">${esc(r.text)}</textarea></div><div><button type="button" class="small ghost" data-delr="${i}">Remove</button></div></div>`).join("")}</div>
+  <div class="eg"><h3>06 · HSE statistics</h3><div class="grid2">${[["Injuries","inj"],["Lost time injuries","lti"],["Environmental incidents","env"],["Near misses","nm"],["Safety observations","obs"]].map(([l,k])=>`<div><label for="h_${k}">${l}</label><input type="number" min="0" id="h_${k}" data-h="${k}" value="${C.hse[k]}"></div>`).join("")}</div></div>
+  <div class="eg"><h3>06 · Operations, maintenance &amp; HSE</h3>
+    ${C.omhse.map((r,i)=>`<div class="arow"><div class="grid2"><div><label>Item</label><div style="font-weight:700">${esc(r.item)}</div></div><div><label for="o${i}s">Status</label><select id="o${i}s" data-o="${i}" data-f="status">${["Nil","Complete","In progress","Issue"].map(s=>`<option ${s===r.status?"selected":""}>${s}</option>`).join("")}</select></div></div><div><label for="o${i}d">Detail</label><textarea id="o${i}d" rows="2" data-o="${i}" data-f="detail">${esc(r.detail)}</textarea></div></div>`).join("")}</div>
+  <div class="eg"><h3>01 · Summary</h3>${ta("intro","Station introduction",C.intro,3,"Carries over each month.")}${ta("keyPoints","Key points this month",C.keyPoints,7,"One point per line. The draft fills these in from the data; edit as needed.")}</div>
+  <div class="eg"><h3>Commentary</h3>${ta("loadComm","02 · Generator loading",C.loadComm)}${ta("fuelComm","03 · Fuel & efficiency",C.fuelComm)}${ta("emisComm","04 · Emissions",C.emisComm)}${ta("momComm","05 · Month on month",C.momComm,3)}</div>
+  <div class="eg"><h3>Document control</h3><div class="grid2">${inp("docNo","Document no.",C.docNo)}${inp("rev","Revision",C.rev)}${inp("prepared","Prepared by",C.prepared)}${inp("reviewed","Reviewed by",C.reviewed)}${inp("approved","Approved by",C.approved)}<div><label for="issueDate">Issue date</label><input type="date" id="issueDate" data-k="issueDate" value="${esc(C.issueDate)}"></div></div></div>`;
+}
+let t;
+function renderPreview(){document.getElementById("pv").innerHTML=renderReport(T(),C,{editable:true});}
+function changed(){save();clearTimeout(t);t=setTimeout(()=>{renderPreview();const m=document.getElementById("savedmsg");if(m)m.textContent="Draft saved";},200);}
+document.addEventListener("change",e=>{if(e.target.id==="site"){setStation(e.target.value);viewClient();}
+  if(e.target.id==="cl"){client=e.target.value;setStation(Object.keys(STATIONS).find(k=>STATIONS[k].T.client===client));viewClient();}});
+document.addEventListener("input",e=>{
+  const x=e.target; if(!x.closest("#ed"))return;
+  if(x.dataset.k){C[x.dataset.k]=x.value;}
+  else if(x.dataset.a){C.actions[+x.dataset.a][x.dataset.f]=x.value;}
+  else if(x.dataset.r){C.recs[+x.dataset.r][x.dataset.f]=x.value;}
+  else if(x.dataset.o){C.omhse[+x.dataset.o][x.dataset.f]=x.value;}
+  else if(x.dataset.h){C.hse[x.dataset.h]=Math.max(0,parseInt(x.value||"0",10)||0);}
+  changed();
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button,a[data-jump]"); if(!b)return;
+  if(b.dataset.jump){e.preventDefault();const s=b.closest(".report").querySelector("#"+b.dataset.jump);s&&s.scrollIntoView({behavior:"smooth"});return;}
+  if(b.classList.contains("js-pdf")){toast("In the live app this saves the report as a branded A4 PDF that matches the current monthly report layout. The prototype frame can't save files.");return;}
+  if(b.dataset.m){clientMonth=b.dataset.m;viewClient();return;}
+  if(b.hasAttribute("data-open")){setStation(b.dataset.open);renderEditor();renderPreview();document.getElementById("ed").scrollIntoView({behavior:"smooth"});return;}
+  if(b.id==="addA"){C.actions.push({action:"",resp:"Silverstone Engineering",status:"Open",due:""});save();renderEditor();renderPreview();return;}
+  if(b.dataset.del){C.actions.splice(+b.dataset.del,1);save();renderEditor();renderPreview();return;}
+  if(b.id==="addR"){C.recs.push({title:"",text:""});save();renderEditor();renderPreview();return;}
+  if(b.dataset.delr){C.recs.splice(+b.dataset.delr,1);save();renderEditor();renderPreview();return;}
+  if(b.id==="approve"){C.state=C.state==="approved"?"draft":"approved";save();renderEditor();
+    toast(C.state==="approved"?"Approved. Client contacts get an email and the full report goes live on the 3rd at 06:00 (or straight away if the 3rd has passed).":"Returned to draft. If it's still not approved on the 3rd at 06:00, the report is published without section 07. Open the client portal to see how that looks.");return;}
+  if(b.id==="reset"){C=CS[cur]=structuredClone(STATIONS[cur].D);save();renderEditor();renderPreview();toast("Sample content restored.");return;}
+});
+function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,4200);}
+
+function viewHow(){
+  document.getElementById("v-how").innerHTML=`
+  <div style="display:grid;gap:22px">
+    <div><span class="eyebrow">Monthly cycle</span><h1>How it works</h1><p class="muted" style="max-width:75ch">Each station's report is built automatically from ComAp WebSupervisor data. Silverstone adds the engineering judgement, and the client sees the finished report on the 3rd.</p></div>
+    <div class="flow">
+      <div class="step"><span class="when">1ST · 02:00</span><h3>Pull telemetry</h3><span class="muted">The scheduled job calls the WebSupervisor API for each station: 1-minute kW history, engine-hour counters, kWh and fuel counters, and alarm and event logs for the month.</span></div>
+      <div class="step"><span class="when">1ST · 02:30</span><h3>Calculate &amp; draft</h3><span class="muted">It calculates every figure in sections 01–05, sets load-status flags, compares against the prior month, pre-fills key points, and carries open actions forward.</span></div>
+      <div class="step"><span class="when">1ST · 07:00</span><h3>Email Silverstone</h3><span class="muted">Engineering gets a list of drafts that need review, with any data gaps or flagged generators highlighted.</span></div>
+      <div class="step"><span class="when">1ST – 2ND</span><h3>Review &amp; approve</h3><span class="muted">Silverstone edits the commentary, O&amp;M/HSE, actions and recommendations, then approves. A reminder goes out on the 2nd for any draft that hasn't been approved.</span></div>
+      <div class="step"><span class="when">3RD · 06:00</span><h3>Publish &amp; email client</h3><span class="muted">Every report goes live and client contacts get an email. A report that hasn't been approved is published without section 07, Actions &amp; Recommendations, and that section is added once Silverstone approves it.</span></div>
+    </div>
+    <div class="two">
+      <div class="card"><span class="eyebrow">Email · 1st of month</span><div class="mail"><div class="mh"><span><b>To:</b> engineering@ (Silverstone)</span><span><b>Subject:</b> November 2026 station reports ready for review (due 3 Dec 06:00)</span></div>
+        <div class="mb"><span>20 drafts are ready for review.</span><span>• Paste Plant (Regis): G2 and G3 flagged underloaded · 4 open actions carried forward</span><span>• Garden Well (Regis): telemetry 99.6% complete. Check the gap on 14 Nov.</span><span class="muted">Add Actions &amp; Recommendations and approve before 06:00 on the 3rd. Reports that aren't approved are published without that section.</span></div></div></div>
+      <div class="card"><span class="eyebrow">Email · 3rd of month</span><div class="mail"><div class="mh"><span><b>To:</b> Regis Resources report contacts</span><span><b>Subject:</b> Paste Plant Power Station · November 2026 report available</span></div>
+        <div class="mb"><span>Your monthly power station report for November 2026 is ready.</span><span>Availability, energy, fuel, emissions and actions for the month are in the portal, and you can download the PDF there.</span><span class="muted">Sign in to view the report.</span></div></div></div>
+    </div>
+    <div class="card"><span class="eyebrow">Who fills in what</span>
+      <div class="tw"><table><thead><tr><th>Section</th><th>From WebSupervisor (automatic)</th><th>From Silverstone (on the 1st–2nd)</th></tr></thead><tbody>
+        <tr><td>01 Summary</td><td>All KPI tiles, charts</td><td>Introduction, key points (pre-filled from the data)</td></tr>
+        <tr><td>02 Loading</td><td>Load profile, time-at-load bands, status flags, charts</td><td>Commentary</td></tr>
+        <tr><td>03 Fuel</td><td>Fuel, kWh/L, L/kWh, benchmark comparison</td><td>Commentary</td></tr>
+        <tr><td>04 Emissions</td><td>Scope 1/3 from fuel × NGA factors, intensity</td><td>Commentary · NGA factors updated each July</td></tr>
+        <tr><td>05 Month on month</td><td>Prior-month comparison, daily operation chart</td><td>Commentary</td></tr>
+        <tr><td>06 O&amp;M &amp; HSE</td><td>Outages and trips from the event log (as prompts)</td><td>Status and detail for each item</td></tr>
+        <tr><td>07 Actions &amp; recs</td><td>Open actions carried forward; flagged generators suggested as actions</td><td>Actions, owners, due dates, recommendations</td></tr>
+        <tr><td>06 HSE statistics</td><td>–</td><td>Injuries, LTIs, environmental incidents, near misses, observations</td></tr>
+        <tr><td>Station setup (once)</td><td>Controller IDs, gen ratings, engine-hour and kWh counters</td><td>Client and users, EN number, benchmark curve, duty/standby roles, report contacts, commissioning date (first report can be a part month), fuel meter correction per set (e.g. Rosemont ×5 until recalibrated)</td></tr>
+      </tbody></table></div></div>
+  </div>`;
+}
+
+/* ---------- Router ---------- */
+function route(){
+  let v=(location.hash||"#client").slice(1); if(!["client","admin","how"].includes(v)) v="client";
+  ["client","admin","how"].forEach(k=>document.getElementById("v-"+k).hidden=k!==v);
+  document.querySelectorAll(".tabs a").forEach(a=>a.setAttribute("aria-current",a.dataset.v===v?"page":"false"));
+  document.getElementById("whoami").textContent=v==="admin"?"Silverstone Engineering":v==="client"?"Regis Resources (client)":"";
+  if(v==="client")viewClient(); else if(v==="admin")viewAdmin(); else viewHow();
+}
+window.addEventListener("hashchange",route); route();
+</script>
