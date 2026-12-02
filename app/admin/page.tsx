@@ -7,6 +7,7 @@ export default async function AdminHome() {
   const { data: stations } = await supabaseAdmin().from("stations").select("key, name, clients(name)").eq("active", true).order("name");
   const items = [
     { href: "/admin/import", title: "Monthly import check", text: "Pull a month from ComAp and compare the figures with an issued report." },
+    { href: "/admin/stations", title: "Stations", text: "Add and edit stations, clients, EN numbers and the ComAp units for each generator." },
     { href: "/admin/users", title: "Users", text: "Invite Silverstone staff and client users, and remove access." },
     { href: "/admin/comap", title: "ComAp connection test", text: "Check the WebSupervisor connection and list each controller's signals." },
   ];
