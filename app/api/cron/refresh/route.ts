@@ -6,7 +6,7 @@ import { refreshStations } from "../../../../src/report/refresh";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-/** Called by Vercel Cron every 15 minutes. Vercel sends Authorization: Bearer <CRON_SECRET>. */
+/** Called every 15 minutes by the Supabase pg_cron job (see supabase/migrations/0003). Sends Authorization: Bearer <CRON_SECRET>. */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "Not allowed." }, { status: 401 });
