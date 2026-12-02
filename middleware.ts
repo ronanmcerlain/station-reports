@@ -22,7 +22,7 @@ export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
   const isApi = path.startsWith("/api/");
   const needsAdmin = path.startsWith("/admin") || path.startsWith("/api/admin");
-  const needsUser = needsAdmin || path.startsWith("/portal") || path.startsWith("/station");
+  const needsUser = needsAdmin || path.startsWith("/portal") || path.startsWith("/station") || path.startsWith("/report");
   if (!needsUser) return res;
 
   const deny = (status: number, msg: string) => {
@@ -40,4 +40,4 @@ export async function middleware(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/admin/:path*", "/api/admin/:path*", "/portal/:path*", "/station/:path*", "/login", "/auth/:path*"] };
+export const config = { matcher: ["/admin/:path*", "/api/admin/:path*", "/portal/:path*", "/station/:path*", "/report/:path*", "/login", "/auth/:path*"] };

@@ -3,6 +3,15 @@
 The version shows in the site footer (from `package.json`), e.g. 1.6 or 1.6.2. Bump the minor number for each release of new
 features (1.4 → 1.5) and the patch number for fixes only (1.6 → 1.6.1).
 
+## 1.7 — 2 December 2026
+- Monthly reports: create a draft for any station and month from the stored data (sections 01–07, as the issued PDFs)
+- Draft key points written from the figures; open actions and recommendations carried forward from last month
+- Silverstone review editor: document control, availability, key points, commentary, HSE statistics, O&M/HSE items,
+  actions and recommendations; approve Actions & Recommendations; publish or unpublish
+- Report page laid out for A4: Download PDF (browser "Save as PDF"); clients see published reports in the portal,
+  with section 07 hidden until approved
+- Refresh fetches up to 70 days per run so history loads faster
+
 ## 1.6.3 — 2 December 2026
 - Live status alarms: list each alarm's reason; active alarms in bold, cleared alarms in normal text
 
