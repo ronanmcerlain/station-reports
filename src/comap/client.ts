@@ -90,9 +90,17 @@ export class ComapClient {
     this.sleep = cfg.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   }
 
-  /** Get a bearer token, reusing the cached one until a minute before it expires. */
+  private signingIn: Promise<string> | null = null;
+
+  /** Get a bearer token, reusing the cached one until a minute before it expires. Concurrent callers share one sign-in. */
   async getToken(force = false): Promise<string> {
     if (!force && this.token && Date.now() < this.tokenExpiresAt) return this.token;
+    if (this.signingIn) return this.signingIn;
+    this.signingIn = this.signIn().finally(() => { this.signingIn = null; });
+    return this.signingIn;
+  }
+
+  private async signIn(): Promise<string> {
     const res = await this.fetchImpl(`${this.base}/identity/application/authenticate`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Comap-Key": this.cfg.comapKey },
@@ -218,8 +226,19 @@ async function safeText(res: Response): Promise<string> {
   try { return (await res.text()).slice(0, 500); } catch { return ""; }
 }
 
-/** Build a client from environment variables (COMAP_KEY, COMAP_CLIENT_ID, COMAP_SECRET, COMAP_LOGIN_ID). */
+let shared: ComapClient | null = null;
+
+/**
+ * Client built from environment variables (COMAP_KEY, COMAP_CLIENT_ID, COMAP_SECRET, COMAP_LOGIN_ID).
+ * With the default environment the same client (and so the same ComAp token, valid ~1 hour) is reused
+ * across requests in a server instance, instead of signing in to ComAp on every request.
+ */
 export function clientFromEnv(env: Record<string, string | undefined> = process.env): ComapClient {
+  if (env === process.env) return (shared ??= buildClient(env));
+  return buildClient(env);
+}
+
+function buildClient(env: Record<string, string | undefined>): ComapClient {
   return new ComapClient({
     comapKey: env.COMAP_KEY ?? "",
     clientId: env.COMAP_CLIENT_ID ?? "",

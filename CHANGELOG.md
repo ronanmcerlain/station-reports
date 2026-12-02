@@ -3,6 +3,10 @@
 The version shows in the site footer (from `package.json`). Bump the minor number for each release of new features
 (1.4 → 1.5) and the patch number for fixes only (1.4.0 → 1.4.1).
 
+## 1.6.1 — 2 December 2026
+- Reuse the ComAp sign-in token for its full hour and share one sign-in between concurrent requests
+  (previously every request, including the live panel each minute, signed in again)
+
 ## 1.6 — 2 December 2026
 - Stations list: edit station name, client and site number in place
 - Clients: rename client companies

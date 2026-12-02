@@ -44,6 +44,14 @@ describe("ComapClient", () => {
     expect(calls.filter((x) => x.url.includes("/units")).length).toBe(3);
   });
 
+  it("shares one sign-in between concurrent requests", async () => {
+    let auths = 0;
+    const { f } = mockFetch((url) => url.pathname.endsWith("/authenticate") ? (auths++, json({ access_token: "T", expires_in: 3599 })) : json({ units: [] }));
+    const c = new ComapClient({ ...cfg, fetchImpl: f });
+    await Promise.all([c.units(), c.units(), c.units(), c.values("u")]);
+    expect(auths).toBe(1);
+  });
+
   it("retries on 429 then succeeds", async () => {
     const { f } = mockFetch((url, _i, n) =>
       url.pathname.endsWith("/authenticate") ? json({ access_token: "T" }) : n === 2 ? json({}, 429) : json({ units: [{ name: "a", unitGuid: "b" }] }),
