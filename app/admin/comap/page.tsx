@@ -23,7 +23,13 @@ export default function ComapTest() {
       const q = new URLSearchParams({ max });
       if (unit) q.set("unit", unit);
       const r = await fetch(`/api/admin/comap-test?${q}`, { cache: "no-store" });
-      setData(await r.json());
+      const text = await r.text();
+      try {
+        setData(JSON.parse(text));
+      } catch {
+        const why = r.status === 504 ? "the test took too long and the server stopped it. Try fewer units, or filter by name." : `the server replied with HTTP ${r.status}.`;
+        setData({ settings: {}, error: `The test didn't finish: ${why}` });
+      }
     } catch {
       setData({ settings: {}, error: "Couldn't reach the server. Check your connection and try again." });
     } finally {
@@ -61,7 +67,7 @@ export default function ComapTest() {
           </div>
           <div style={{ display: "grid", gap: 4 }}>
             <label htmlFor="max">Units to sample</label>
-            <input id="max" type="number" min={1} max={25} value={max} onChange={(e) => setMax(e.target.value)} style={{ width: 90 }} />
+            <input id="max" type="number" min={1} max={50} value={max} onChange={(e) => setMax(e.target.value)} style={{ width: 90 }} />
           </div>
           <button onClick={run} disabled={busy} style={{ alignSelf: "end" }}>{busy ? "Testing…" : "Run connection test"}</button>
           {r && <button className="ghost" onClick={download} style={{ alignSelf: "end" }}>Download results (JSON)</button>}

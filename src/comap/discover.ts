@@ -49,7 +49,7 @@ export interface DiscoveryResult {
  */
 export async function discover(
   client: ComapClient,
-  opts: { unitFilter?: string; maxUnits?: number; log?: (s: string) => void } = {},
+  opts: { unitFilter?: string; maxUnits?: number; historyUnits?: number; concurrency?: number; log?: (s: string) => void } = {},
 ): Promise<DiscoveryResult> {
   const log = opts.log ?? (() => {});
   const now = new Date();
@@ -78,7 +78,10 @@ export async function discover(
   const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1));
   const dayEnd = new Date(dayStart.getTime() + 86_400_000);
 
-  for (const u of picked) {
+  const historyFor = new Set(picked.slice(0, opts.historyUnits ?? 3).map((u) => u.unitGuid));
+  const results: { order: number; detail?: UnitDiscovery; step: DiscoveryStep }[] = [];
+
+  async function one(u: Unit, order: number) {
     try {
       const info = await client.info(u.unitGuid).catch((e) => ({ error: String(e) }));
       const values = await client.values(u.unitGuid);
@@ -86,7 +89,7 @@ export async function discover(
       log(`${u.name}: ${values.length} values, ${relevant.length} relevant.`);
       let historySample: unknown = null;
       const guids = relevant.filter((m) => m.matches.some((k) => HISTORY_KINDS.includes(k))).map((m) => m.valueGuid).slice(0, 10);
-      if (guids.length) {
+      if (guids.length && historyFor.has(u.unitGuid)) {
         try {
           const hist = await client.history(u.unitGuid, dayStart, dayEnd, guids);
           historySample = hist.map((s) => {
@@ -101,11 +104,20 @@ export async function discover(
           historySample = { error: errDetail(e) };
         }
       }
-      res.detail.push({ unit: u, info, valueCount: values.length, values, relevant, historySample });
-      res.steps.push({ step: `Read signals: ${u.name}`, ok: true, detail: `${values.length} values, ${relevant.length} relevant` });
+      results.push({ order, detail: { unit: u, info, valueCount: values.length, values, relevant, historySample },
+        step: { step: `Read signals: ${u.name}`, ok: true, detail: `${values.length} values, ${relevant.length} relevant` } });
     } catch (e) {
-      res.steps.push({ step: `Read signals: ${u.name}`, ok: false, detail: errDetail(e) });
+      results.push({ order, step: { step: `Read signals: ${u.name}`, ok: false, detail: errDetail(e) } });
     }
   }
+
+  // Read several units at once to stay well inside the server time limit.
+  const queue = picked.map((u, i) => [u, i] as const);
+  const workers = Array.from({ length: Math.min(opts.concurrency ?? 4, queue.length) }, async () => {
+    for (let item = queue.shift(); item; item = queue.shift()) await one(item[0], item[1]);
+  });
+  await Promise.all(workers);
+  results.sort((a, b) => a.order - b.order);
+  for (const r of results) { res.steps.push(r.step); if (r.detail) res.detail.push(r.detail); }
   return res;
 }

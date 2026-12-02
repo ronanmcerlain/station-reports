@@ -3,7 +3,7 @@ import { clientFromEnv, ComapError } from "../../../../src/comap/client";
 import { discover } from "../../../../src/comap/discover";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const VARS = ["COMAP_KEY", "COMAP_CLIENT_ID", "COMAP_SECRET", "COMAP_LOGIN_ID"] as const;
 
@@ -17,7 +17,8 @@ export async function GET(req: Request) {
   try {
     const result = await discover(clientFromEnv(), {
       unitFilter: url.searchParams.get("unit") || undefined,
-      maxUnits: Math.min(Number(url.searchParams.get("max") || 3), 25),
+      maxUnits: Math.min(Number(url.searchParams.get("max") || 3), 50),
+      historyUnits: 3,
     });
     return NextResponse.json({ settings, result });
   } catch (e) {
