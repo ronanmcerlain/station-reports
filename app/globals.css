@@ -42,3 +42,5 @@ code { font-size: 12px; word-break: break-all; }
 .sitefoot { border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .sitefoot .wrap { padding-block: 16px; }
 :focus-visible { outline: 2px solid var(--blue50); outline-offset: 2px; }
+.n { text-align: right; }
+select { font: inherit; }

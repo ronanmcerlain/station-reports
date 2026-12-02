@@ -1,0 +1,204 @@
+/**
+ * Monthly calculations from ComAp history.
+ *
+ * ComAp history is change-based: each entry holds a value over [validFrom, validTo).
+ * Counters (kWh, fuel, run hours) give monthly totals as end minus start.
+ * Generator P is expanded to a 1-minute series for loading, bands and site load.
+ */
+import type { HistoryEntry } from "../comap/client.ts";
+
+export const MIN = 60_000;
+const PERTH_OFFSET_MS = 8 * 3_600_000; // AWST, no daylight saving
+
+/** [start, end) of a calendar month in Perth time, as UTC instants. month is 1-12. */
+export function perthMonth(year: number, month: number): { start: Date; end: Date; hours: number } {
+  const start = new Date(Date.UTC(year, month - 1, 1) - PERTH_OFFSET_MS);
+  const end = new Date(Date.UTC(year, month, 1) - PERTH_OFFSET_MS);
+  return { start, end, hours: (end.getTime() - start.getTime()) / 3_600_000 };
+}
+
+export interface Series { t0: number[]; t1: number[]; v: number[] } // parallel arrays, sorted by t0
+
+export function toSeries(h: HistoryEntry[]): Series {
+  const rows = h
+    .map((e) => ({ t0: Date.parse(e.validFrom), t1: Date.parse(e.validTo), v: Number.parseFloat(String(e.value)) }))
+    .filter((r) => Number.isFinite(r.t0) && Number.isFinite(r.v))
+    .sort((a, b) => a.t0 - b.t0);
+  return { t0: rows.map((r) => r.t0), t1: rows.map((r) => (Number.isFinite(r.t1) ? r.t1 : r.t0 + MIN)), v: rows.map((r) => r.v) };
+}
+
+/** Index of the last entry with t0 <= t, or -1. */
+function lastAtOrBefore(s: Series, t: number): number {
+  let lo = 0, hi = s.t0.length - 1, ans = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (s.t0[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return ans;
+}
+
+/** Counter reading at instant t: the value in force then. Falls back to the first later reading (flagged). */
+export function counterAt(s: Series, t: number): { value: number | null; exact: boolean } {
+  const i = lastAtOrBefore(s, t);
+  if (i >= 0) return { value: s.v[i], exact: true };
+  return s.v.length ? { value: s.v[0], exact: false } : { value: null, exact: false };
+}
+
+/** 1-minute values over [start, end). null where no entry covers the minute (data gap). */
+export function perMinute(s: Series, start: number, end: number): (number | null)[] {
+  const n = Math.round((end - start) / MIN);
+  const out: (number | null)[] = new Array(n).fill(null);
+  let j = Math.max(0, lastAtOrBefore(s, start));
+  for (let i = 0; i < n; i++) {
+    const t = start + i * MIN;
+    while (j + 1 < s.t0.length && s.t0[j + 1] <= t) j++;
+    if (s.t0.length && s.t0[j] <= t && t < s.t1[j]) out[i] = s.v[j];
+  }
+  return out;
+}
+
+export function percentile(sorted: number[], p: number): number | null {
+  if (!sorted.length) return null;
+  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
+  return sorted[idx];
+}
+
+export interface GenInput {
+  id: string;
+  primeKw: number;
+  fuelFactor?: number;
+  kwh: Series;
+  fuel: Series;
+  runHours: Series;
+  power: Series;
+}
+
+export interface GenResult {
+  id: string;
+  primeKw: number;
+  counters: { kwhStart: number | null; kwhEnd: number | null; fuelStart: number | null; fuelEnd: number | null; hoursStart: number | null; hoursEnd: number | null; exact: boolean };
+  runHours: number | null;
+  kwh: number | null;
+  fuelL: number | null;
+  avgKw: number | null;
+  avgPctPrime: number | null;
+  maxKw: number | null;
+  minKw10: number | null;
+  utilPct: number | null;
+  kwhPerL: number | null;
+  bandHours: number[]; // <20, 20-30, 30-70, 70-100, >100 % of prime
+  telemetryRunHours: number;
+  powerCoveragePct: number;
+}
+
+const RUNNING_KW = 1;
+
+export function genMonth(g: GenInput, start: number, end: number, calHours: number): { result: GenResult; minutes: (number | null)[] } {
+  const ks = counterAt(g.kwh, start), ke = counterAt(g.kwh, end);
+  const fs = counterAt(g.fuel, start), fe = counterAt(g.fuel, end);
+  const hs = counterAt(g.runHours, start), he = counterAt(g.runHours, end);
+  const diff = (a: number | null, b: number | null) => (a == null || b == null ? null : b - a);
+  const kwh = diff(ks.value, ke.value);
+  const fuelRaw = diff(fs.value, fe.value);
+  const fuelL = fuelRaw == null ? null : fuelRaw * (g.fuelFactor ?? 1);
+  const runHours = diff(hs.value, he.value);
+
+  const minutes = perMinute(g.power, start, end);
+  const covered = minutes.filter((m) => m != null).length;
+  const bands = [0, 0, 0, 0, 0];
+  let maxKw: number | null = null, runMin = 0;
+  minutes.forEach((m) => {
+    if (m == null || m <= RUNNING_KW) return;
+    runMin++;
+    if (maxKw == null || m > maxKw) maxKw = m;
+    const pct = (m / g.primeKw) * 100;
+    bands[pct < 20 ? 0 : pct < 30 ? 1 : pct <= 70 ? 2 : pct <= 100 ? 3 : 4] += 1 / 60;
+  });
+
+  // Lowest 10-minute average across windows where the set ran for all 10 minutes.
+  let minKw10: number | null = null;
+  for (let i = 0; i + 10 <= minutes.length; i += 10) {
+    const w = minutes.slice(i, i + 10);
+    if (w.every((m) => m != null && m > RUNNING_KW)) {
+      const avg = (w as number[]).reduce((a, b) => a + b, 0) / 10;
+      if (minKw10 == null || avg < minKw10) minKw10 = avg;
+    }
+  }
+
+  const avgKw = kwh != null && runHours ? kwh / runHours : null;
+  return {
+    minutes,
+    result: {
+      id: g.id,
+      primeKw: g.primeKw,
+      counters: { kwhStart: ks.value, kwhEnd: ke.value, fuelStart: fs.value, fuelEnd: fe.value, hoursStart: hs.value, hoursEnd: he.value, exact: ks.exact && fs.exact && hs.exact },
+      runHours, kwh, fuelL, avgKw,
+      avgPctPrime: avgKw == null ? null : (avgKw / g.primeKw) * 100,
+      maxKw, minKw10,
+      utilPct: runHours == null ? null : (runHours / calHours) * 100,
+      kwhPerL: kwh != null && fuelL ? kwh / fuelL : null,
+      bandHours: bands.map((b) => Math.round(b * 10) / 10),
+      telemetryRunHours: Math.round((runMin / 60) * 10) / 10,
+      powerCoveragePct: minutes.length ? (covered / minutes.length) * 100 : 0,
+    },
+  };
+}
+
+export interface FleetResult {
+  calHours: number;
+  kwh: number; runHours: number; fuelL: number;
+  utilPct: number; kwhPerL: number | null; avgKwRunning: number | null; avgPctPrime: number | null;
+  opHours: number; avgSiteKw: number | null; peakSiteKw: number | null; p95SiteKw: number | null; minSiteKw: number | null;
+  bandHours: number[];
+  scope1T: number; scope3T: number; intensityKgPerMWh: number | null;
+  daily: { day: number; hours: number; avgKw: number | null; peakKw: number | null; minKw: number | null }[];
+}
+
+export const NGA = { scope1PerL: 0.00271, scope3PerL: 0.000668 }; // t CO2-e per litre (NGA Factors 2026)
+
+export function fleetMonth(gens: { result: GenResult; minutes: (number | null)[] }[], calHours: number, primeKw: number): FleetResult {
+  const sum = (k: "kwh" | "runHours" | "fuelL") => gens.reduce((a, g) => a + (g.result[k] ?? 0), 0);
+  const kwh = sum("kwh"), runHours = sum("runHours"), fuelL = sum("fuelL");
+  const n = gens[0]?.minutes.length ?? 0;
+  const site: number[] = [];
+  const dayAgg = new Map<number, number[]>();
+  for (let i = 0; i < n; i++) {
+    let s = 0;
+    for (const g of gens) { const m = g.minutes[i]; if (m != null && m > RUNNING_KW) s += m; }
+    if (s > 0) {
+      site.push(s);
+      const day = Math.floor(i / 1440) + 1;
+      (dayAgg.get(day) ?? dayAgg.set(day, []).get(day)!).push(s);
+    }
+  }
+  const sorted = [...site].sort((a, b) => a - b);
+  const opHours = site.length / 60;
+  const days = Math.round(n / 1440);
+  const scope1T = fuelL * NGA.scope1PerL, scope3T = fuelL * NGA.scope3PerL;
+  const avgKwRunning = runHours ? kwh / runHours : null;
+  return {
+    calHours, kwh, runHours, fuelL,
+    utilPct: (runHours / (calHours * gens.length)) * 100,
+    kwhPerL: fuelL ? kwh / fuelL : null,
+    avgKwRunning,
+    avgPctPrime: avgKwRunning == null ? null : (avgKwRunning / primeKw) * 100,
+    opHours: Math.round(opHours * 10) / 10,
+    avgSiteKw: opHours ? kwh / opHours : null,
+    peakSiteKw: sorted.length ? sorted[sorted.length - 1] : null,
+    p95SiteKw: percentile(sorted, 95),
+    minSiteKw: sorted.length ? sorted[0] : null,
+    bandHours: [0, 1, 2, 3, 4].map((i) => Math.round(gens.reduce((a, g) => a + g.result.bandHours[i], 0) * 10) / 10),
+    scope1T, scope3T,
+    intensityKgPerMWh: kwh ? (scope1T * 1e6) / kwh : null,
+    daily: Array.from({ length: days }, (_, k) => {
+      const v = dayAgg.get(k + 1) ?? [];
+      return {
+        day: k + 1,
+        hours: Math.round((v.length / 60) * 10) / 10,
+        avgKw: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null,
+        peakKw: v.length ? Math.max(...v) : null,
+        minKw: v.length ? Math.min(...v) : null,
+      };
+    }),
+  };
+}
