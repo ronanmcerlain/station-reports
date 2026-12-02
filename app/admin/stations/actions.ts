@@ -83,3 +83,27 @@ export async function ratingsFromComap(unitNames: string[]): Promise<{ kva?: Rec
     return { error: `Couldn't read ratings from ComAp: ${(e as Error).message}` };
   }
 }
+
+/** Quick edit from the Stations list: name, client and site (EN) number. */
+export async function updateStationBasics(id: string, name: string, clientId: string, docPrefix: string): Promise<{ ok?: string; error?: string }> {
+  const { profile } = await currentUser();
+  if (profile?.role !== "silverstone") return { error: "Silverstone staff only." };
+  if (!name.trim()) return { error: "Enter a station name." };
+  if (!clientId) return { error: "Choose a client." };
+  if (!docPrefix.trim()) return { error: "Enter the site number (or TBC)." };
+  const { error } = await supabaseAdmin().from("stations").update({ name: name.trim(), client_id: clientId, doc_prefix: docPrefix.trim().toUpperCase() }).eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/admin/stations");
+  return { ok: "Saved" };
+}
+
+/** Rename a client company (shown on reports and in the portal). */
+export async function renameClient(id: string, name: string): Promise<{ ok?: string; error?: string }> {
+  const { profile } = await currentUser();
+  if (profile?.role !== "silverstone") return { error: "Silverstone staff only." };
+  if (!name.trim()) return { error: "Enter a name." };
+  const { error } = await supabaseAdmin().from("clients").update({ name: name.trim() }).eq("id", id);
+  if (error) return { error: /duplicate/i.test(error.message) ? "Another client already has that name." : error.message };
+  revalidatePath("/admin/stations");
+  return { ok: "Saved" };
+}

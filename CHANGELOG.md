@@ -3,6 +3,10 @@
 The version shows in the site footer (from `package.json`). Bump the minor number for each release of new features
 (1.4 → 1.5) and the patch number for fixes only (1.4.0 → 1.4.1).
 
+## 1.6 — 2 December 2026
+- Stations list: edit station name, client and site number in place
+- Clients: rename client companies
+
 ## 1.5 — 2 December 2026
 - 12 more WebSupervisor sites added as drafts: King of the Hill, Comet, United North, Main Pit, Camp, Mt Morgan Village,
   Mt Marion North Pit, Centrals, Box Cut, Turnberry, Kathleen Valley, St Ives (Carlindi generators mapped too)
