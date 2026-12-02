@@ -15,7 +15,11 @@ export async function GET(req: Request) {
   const admin = supabaseAdmin();
   const { data: ok, error } = await admin.rpc("check_cron_secret", { s: token });
   if (error) console.error("[refresh] secret check failed:", error.message);
-  if (!ok) return NextResponse.json({ error: "Not allowed." }, { status: 401 });
+  if (!ok) {
+    // Say why, without revealing anything secret, so a misconfigured scheduler is easy to diagnose.
+    const reason = !token ? "no bearer token" : error ? `secret check error: ${error.message}` : "secret does not match";
+    return NextResponse.json({ error: "Not allowed.", reason, tokenLength: token.length }, { status: 401 });
+  }
 
   after(async () => {
     const t = Date.now();
