@@ -52,7 +52,7 @@ describe("genMonth / fleetMonth", () => {
     expect(r.avgPctPrime).toBe(30);
     expect(r.kwhPerL).toBe(4);
     expect(r.maxKw).toBe(120);
-    expect(r.minKw10).toBe(120);
+    expect(r.minKw10).toBe(120); // steady windows only; the first and last 10 minutes are skipped
     expect(r.telemetryRunHours).toBe(10);
     expect(r.bandHours).toEqual([0, 0, 10, 0, 0]); // exactly 30% falls in the 30–70% band
     expect(r.powerCoveragePct).toBe(100);
@@ -75,5 +75,21 @@ describe("genMonth / fleetMonth", () => {
       runHours: toSeries([]), power: toSeries([]) }, start, end, hours);
     expect(g.result.fuelL).toBe(100);
     expect(g.result.runHours).toBeNull();
+  });
+});
+
+describe("min kW ignores start-up and shut-down", () => {
+  it("skips the low window just before a stop", () => {
+    const start = 0, end = 6 * 60 * MIN;
+    const g = genMonth({
+      id: "G3", primeKw: 404,
+      kwh: toSeries([]), fuel: toSeries([]), runHours: toSeries([]),
+      power: toSeries([
+        { value: "100", validFrom: iso(0), validTo: iso(5 * 60 * MIN - 10 * MIN) },
+        { value: "2", validFrom: iso(5 * 60 * MIN - 10 * MIN), validTo: iso(5 * 60 * MIN) }, // unloading
+        { value: "0", validFrom: iso(5 * 60 * MIN), validTo: iso(end) },
+      ]),
+    }, start, end, 6);
+    expect(g.result.minKw10).toBe(100);
   });
 });

@@ -19,7 +19,7 @@ export async function importMonth(client: ComapClient, st: StationConfig, year: 
   const warnings: string[] = [];
   const allUnits = units ?? (await client.units());
   // Fetch a day either side so counter readings at the boundaries are available.
-  const from = new Date(start.getTime() - 2 * 86_400_000);
+  const from = new Date(start.getTime() - 7 * 86_400_000); // stopped sets log rarely
   const to = new Date(end.getTime() + 86_400_000);
   const guids = [SIGNALS.powerKw, SIGNALS.energyKwh, SIGNALS.fuelL, SIGNALS.runHours];
 
@@ -43,7 +43,9 @@ export async function importMonth(client: ComapClient, st: StationConfig, year: 
         start.getTime(), end.getTime(), hours,
       );
       if (!r.result.counters.exact) warnings.push(`${g.id}: a counter had no reading at or before the start of the month; the first later reading was used.`);
-      if (r.result.powerCoveragePct < 95) warnings.push(`${g.id}: power history covers ${r.result.powerCoveragePct.toFixed(1)}% of the month.`);
+      const rh = r.result.runHours, tr = r.result.telemetryRunHours;
+      if (rh != null && rh > 1 && tr < rh * 0.95)
+        warnings.push(`${g.id}: logged running time (${tr} h) is ${(100 - (tr / rh) * 100).toFixed(1)}% short of the engine-hour counter (${rh.toFixed(1)} h). Load bands may be understated.`);
       if (r.result.kwh == null || r.result.fuelL == null || r.result.runHours == null) warnings.push(`${g.id}: a counter is missing for this month.`);
       return { ...r, meta: { asset: g.asset, unitName: g.unitName, kva: g.kva, role: g.role, fetch: fetchInfo } };
     }),

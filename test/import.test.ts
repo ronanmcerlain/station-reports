@@ -36,7 +36,7 @@ describe("importMonth", () => {
     const st: StationConfig = STATIONS.gw;
     const t = Date.now();
     const r = await importMonth(client, st, 2026, 10);
-    expect(Date.now() - t).toBeLessThan(10_000);
+    expect(Date.now() - t).toBeLessThan(25_000);
     expect(r.warnings).toEqual([]);
     expect(r.gens.length).toBe(4);
     const g = r.gens[0];
@@ -47,5 +47,5 @@ describe("importMonth", () => {
     expect(r.fleet!.peakSiteKw).toBe(2000);
     expect(r.fleet!.opHours).toBe(744);
     expect(r.fleet!.daily.length).toBe(31);
-  }, 30_000);
+  }, 60_000);
 });

@@ -119,11 +119,15 @@ export function genMonth(g: GenInput, start: number, end: number, calHours: numb
     bands[pct < 20 ? 0 : pct < 30 ? 1 : pct <= 70 ? 2 : pct <= 100 ? 3 : 4] += 1 / 60;
   });
 
-  // Lowest 10-minute average across windows where the set ran for all 10 minutes.
+  // Lowest 10-minute average across windows where the set ran for all 10 minutes, and also for
+  // the 10 minutes either side, so loading after a start and unloading before a stop are left out.
+  const running = (k: number) => k >= 0 && k < minutes.length && minutes[k] != null && (minutes[k] as number) > RUNNING_KW;
   let minKw10: number | null = null, minKw10At: string | null = null;
   for (let i = 0; i + 10 <= minutes.length; i += 10) {
     const w = minutes.slice(i, i + 10);
-    if (w.every((m) => m != null && m > RUNNING_KW)) {
+    let steady = true;
+    for (let k = i - 10; k < i + 20 && steady; k++) steady = running(k);
+    if (steady) {
       const avg = (w as number[]).reduce((a, b) => a + b, 0) / 10;
       if (minKw10 == null || avg < minKw10) { minKw10 = avg; minKw10At = new Date(start + i * MIN).toISOString(); }
     }
