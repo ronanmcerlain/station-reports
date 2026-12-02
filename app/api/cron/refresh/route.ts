@@ -26,7 +26,7 @@ export async function GET(req: Request) {
   after(async () => {
     let outcome = "ok", detail: unknown;
     try {
-      const results = await refreshStations(admin, clientFromEnv(), { maxDays: 10 });
+      const results = await refreshStations(admin, clientFromEnv(), { maxDays: 25 });
       if (results.some((r) => r.errors.length)) outcome = results.every((r) => r.fetched.length === 0) ? "failed" : "partial";
       detail = results;
     } catch (e) {
