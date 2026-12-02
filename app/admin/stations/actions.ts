@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { currentUser } from "../../../src/supabase/server";
 import { supabaseAdmin } from "../../../src/supabase/admin";
+import { clientFromEnv } from "../../../src/comap/client";
 
 export interface GenForm { label: string; asset: string; comap_unit_name: string; kva: number; role: string; fuel_factor: number; model: string; engine: string; alternator: string; active: boolean }
 export interface StationForm {
@@ -58,4 +59,27 @@ export async function saveStation(f: StationForm): Promise<{ ok?: string; error?
   revalidatePath("/admin/stations");
   revalidatePath(`/admin/stations/${key}`);
   return { ok: f.active ? "Saved. Data starts loading on the next 15-minute update." : "Saved as a draft (not active).", key };
+}
+
+const NOMINAL_POWER = "72D0295A-3E65-11DF-892C-D6A856D89593";
+
+/** Read each controller's Nominal Power (kW) and suggest prime kVA = kW ÷ 0.8. Check against the nameplate. */
+export async function ratingsFromComap(unitNames: string[]): Promise<{ kva?: Record<string, number>; error?: string }> {
+  const { profile } = await currentUser();
+  if (profile?.role !== "silverstone") return { error: "Silverstone staff only." };
+  try {
+    const client = clientFromEnv();
+    const units = await client.units();
+    const out: Record<string, number> = {};
+    await Promise.all(unitNames.filter(Boolean).map(async (name) => {
+      const u = units.find((x) => x.name.trim() === name);
+      if (!u) return;
+      const v = (await client.values(u.unitGuid, [NOMINAL_POWER]))[0];
+      const kw = Number.parseFloat(String(v?.value ?? ""));
+      if (Number.isFinite(kw) && kw > 0) out[name] = Math.round(kw / 0.8);
+    }));
+    return { kva: out };
+  } catch (e) {
+    return { error: `Couldn't read ratings from ComAp: ${(e as Error).message}` };
+  }
 }

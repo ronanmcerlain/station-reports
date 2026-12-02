@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { saveStation, type GenForm, type StationForm } from "../actions";
+import { ratingsFromComap, saveStation, type GenForm, type StationForm } from "../actions";
 
 const ROLES = ["Duty", "Standby", "Duty / standby", "Standby / duty"];
 const blankGen = (n: number): GenForm => ({ label: `G${n}`, asset: "", comap_unit_name: "", kva: 0, role: "Duty", fuel_factor: 1, model: "", engine: "", alternator: "", active: true });
@@ -71,6 +71,14 @@ export function StationEditor({ initial, clients, units, usedBy }: { initial: St
           {field("Add ComAp units whose name contains", <input value={match} onChange={(e) => setMatch(e.target.value)} placeholder="e.g. Tambrah" />)}
           <button type="button" className="ghost" disabled={!matches.length} onClick={addMatches} style={{ alignSelf: "end" }}>Add {matches.length || ""} unit{matches.length === 1 ? "" : "s"}</button>
           <button type="button" className="ghost" onClick={() => setF((x) => ({ ...x, generators: [...x.generators, blankGen(x.generators.length + 1)] }))} style={{ alignSelf: "end" }}>Add one manually</button>
+          <button type="button" className="ghost" disabled={pending || !f.generators.length} style={{ alignSelf: "end" }} onClick={() => start(async () => {
+            setMsg({});
+            const r = await ratingsFromComap(f.generators.map((g) => g.comap_unit_name));
+            if (r.error) { setMsg({ error: r.error }); return; }
+            const n = Object.keys(r.kva ?? {}).length;
+            setF((x) => ({ ...x, generators: x.generators.map((g) => (r.kva?.[g.comap_unit_name] ? { ...g, kva: r.kva[g.comap_unit_name] } : g)) }));
+            setMsg(n ? { ok: `Filled kVA for ${n} of ${f.generators.length} sets from each controller's Nominal Power (kW ÷ 0.8). Check against the nameplate prime rating, then save.` } : { error: "No ratings came back from ComAp (units offline?). Enter kVA by hand." });
+          })}>Fill kVA from ComAp</button>
         </div>
         {matches.length > 0 && <span className="muted" style={{ fontSize: 12 }}>Will add: {matches.join(" · ")}</span>}
         <div className="tw"><table>

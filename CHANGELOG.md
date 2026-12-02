@@ -3,6 +3,12 @@
 The version shows in the site footer (from `package.json`). Bump the minor number for each release of new features
 (1.4 → 1.5) and the patch number for fixes only (1.4.0 → 1.4.1).
 
+## 1.5 — 2 December 2026
+- 12 more WebSupervisor sites added as drafts: King of the Hill, Comet, United North, Main Pit, Camp, Mt Morgan Village,
+  Mt Marion North Pit, Centrals, Box Cut, Turnberry, Kathleen Valley, St Ives (Carlindi generators mapped too)
+- Data is collected for draft stations, so history is ready when they go live
+- Station editor: "Fill kVA from ComAp" reads each controller's Nominal Power
+
 ## 1.4 — 2 December 2026
 - Stations admin: add and edit stations, clients, EN numbers, benchmarks and each generator's ComAp unit, kVA, role and fuel correction
 - Rosemont, Groundrush and Griffin Pit added; Carlindi as a draft
