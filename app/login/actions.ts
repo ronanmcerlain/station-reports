@@ -1,6 +1,7 @@
 "use server";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { createClient } from "@supabase/supabase-js";
 import { supabaseServer } from "../../src/supabase/server";
 import { bootstrapAdmins, supabaseAdmin } from "../../src/supabase/admin";
 
@@ -19,10 +20,17 @@ export async function sendLink(_: unknown, form: FormData): Promise<{ sent?: str
       const list = await admin.auth.admin.listUsers({ perPage: 1000 });
       id = list.data.users.find((u) => u.email?.toLowerCase() === email)?.id;
     }
-    if (id) await admin.from("profiles").upsert({ user_id: id, role: "silverstone", client_id: null }, { onConflict: "user_id", ignoreDuplicates: true });
+    if (id) {
+      const { error: pErr } = await admin.from("profiles").upsert({ user_id: id, role: "silverstone", client_id: null }, { onConflict: "user_id", ignoreDuplicates: true });
+      if (pErr) console.error("[login] saving admin profile failed:", pErr.message);
+    } else console.error("[login] could not create or find admin user", email);
   }
 
-  const sb = await supabaseServer();
+  // Implicit flow: the link carries the session in the URL fragment, so it works on any device or mail app
+  // (the default PKCE flow only works in the browser that asked for the link).
+  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false },
+  });
   const h = await headers();
   const origin = h.get("origin") ?? `https://${h.get("host")}`;
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: `${origin}/auth/confirm` } });

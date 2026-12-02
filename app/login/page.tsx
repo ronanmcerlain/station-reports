@@ -12,11 +12,11 @@ export default function Login() {
       <h1>Sign in</h1>
       {state.sent ? (
         <p style={{ margin: 0 }}>
-          If <strong>{state.sent}</strong> has access, a sign-in link is on its way. Open it in this browser. It expires in one hour.
+          If <strong>{state.sent}</strong> has access, a sign-in link is on its way. Open it on any device. It expires in one hour.
         </p>
       ) : (
         <form action={action} style={{ display: "grid", gap: 12 }}>
-          {linkIssue === "device" && <p style={{ margin: 0, color: "var(--amber)" }}>That link has to be opened in the same browser you requested it from. Request a new one here.</p>}
+          {linkIssue === "device" && <p style={{ margin: 0, color: "var(--amber)" }}>That link didn&apos;t work. Request a new one here.</p>}
           {linkIssue === "expired" && <p style={{ margin: 0, color: "var(--amber)" }}>That link has expired or was already used. Request a new one.</p>}
           <p className="muted" style={{ margin: 0 }}>Enter your work email and we&apos;ll send you a sign-in link. No password needed.</p>
           <div style={{ display: "grid", gap: 4 }}>
