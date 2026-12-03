@@ -29,9 +29,9 @@ Monthly power station reporting portal for Silverstone Energy. Data comes from C
    | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase project URL and anon key |
    | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (Sensitive) |
    | `SILVERSTONE_ADMIN_EMAILS` | Comma-separated emails that become Silverstone admins on first sign-in |
-   | `SITE_URL` | Public address, e.g. `https://reports.sstone.com.au` |
+   | `SITE_URL` | Public address: `https://silverstone-reports.vercel.app` |
 
-3. Redeploy, sign in at `/login` with an address in `SILVERSTONE_ADMIN_EMAILS`, open `/admin/comap` and click **Run connection test**.
+3. Redeploy, sign in at `https://silverstone-reports.vercel.app/login` with an address in `SILVERSTONE_ADMIN_EMAILS`, open `/admin/comap` and click **Run connection test**.
 4. Click **Download results (JSON)** and send the file back. It lists unit names and signal names only, never credentials.
 
 ## How the ComAp API is called
@@ -59,6 +59,12 @@ npm test
 ```bash
 npm run dev
 ```
+
+## Address
+
+Live at **https://silverstone-reports.vercel.app** (older `station-reports-*.vercel.app` addresses redirect or are retired).
+If the address changes: update `SITE_URL` in Vercel, Supabase Auth → URL configuration (site URL and redirect URLs),
+and the refresh schedule URL (see `supabase/migrations/0011_new_address.sql`).
 
 ## Database
 

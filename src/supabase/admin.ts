@@ -14,5 +14,5 @@ export function bootstrapAdmins(): string[] {
 }
 
 export function siteUrl(): string {
-  return (process.env.SITE_URL ?? "https://station-reports-eight.vercel.app").replace(/\/$/, "");
+  return (process.env.SITE_URL ?? "https://silverstone-reports.vercel.app").replace(/\/$/, "");
 }
