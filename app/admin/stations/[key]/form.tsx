@@ -99,14 +99,12 @@ export function StationEditor({ initial, clients, units, usedBy, curves }: { ini
                 <td className="n"><input type="number" min={0} value={g.kva || ""} onChange={(e) => setGen(i, { kva: Number(e.target.value) })} style={{ width: 80 }} aria-label="Prime kVA" /></td>
                 <td><select value={g.role} onChange={(e) => setGen(i, { role: e.target.value })} aria-label="Role">{ROLES.map((r) => <option key={r}>{r}</option>)}</select></td>
                 <td>
-                  <select value={g.fuel_source} onChange={(e) => setGen(i, { fuel_source: e.target.value, fuel_curve: e.target.value === "estimate" ? (g.fuel_curve || (curves.includes(g.model) ? g.model : "")) : "" })} aria-label="Fuel source">
-                    <option value="meter">ECU</option><option value="estimate">Estimate (fuel curve)</option>
+                  <select value={g.fuel_source === "estimate" ? g.fuel_curve : ""} aria-label="Fuel" style={{ maxWidth: 220 }}
+                    onChange={(e) => setGen(i, e.target.value ? { fuel_source: "estimate", fuel_curve: e.target.value } : { fuel_source: "meter", fuel_curve: "" })}>
+                    <option value="">ECU</option>
+                    {curves.map((c) => <option key={c} value={c}>{c}</option>)}
+                    {g.fuel_source === "estimate" && g.fuel_curve && !curves.includes(g.fuel_curve) && <option value={g.fuel_curve}>{g.fuel_curve} (missing)</option>}
                   </select>
-                  {g.fuel_source === "estimate" && (
-                    <select value={g.fuel_curve} onChange={(e) => setGen(i, { fuel_curve: e.target.value })} aria-label="Fuel curve" style={{ display: "block", marginTop: 4, maxWidth: 200 }}>
-                      <option value="">Choose curve…</option>{curves.map((c) => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                  )}
                 </td>
                 <td><input value={g.model} onChange={(e) => setGen(i, { model: e.target.value })} style={{ width: 170 }} aria-label="Make and model" /></td>
                 <td><input type="checkbox" checked={g.active} onChange={(e) => setGen(i, { active: e.target.checked })} aria-label="Active" /></td>
@@ -115,7 +113,7 @@ export function StationEditor({ initial, clients, units, usedBy, curves }: { ini
             ))}
           </tbody>
         </table></div>
-        <p className="muted" style={{ margin: 0, fontSize: 12 }}>Prime kVA is the nameplate prime rating; prime kW = kVA × 0.8. Fuel: ECU uses the engine’s fuel-used figure (only ECU engines meter fuel reasonably accurately). Estimate works fuel out from each minute’s load using the chosen curve (set curves up under Admin → Fuel curves); it is labelled Estimated Value. Removing a generator keeps its history.</p>
+        <p className="muted" style={{ margin: 0, fontSize: 12 }}>Prime kVA is the nameplate prime rating; prime kW = kVA × 0.8. Fuel: ECU uses the engine’s fuel-used figure (only ECU engines meter fuel reasonably accurately). Choosing a fuel curve estimates fuel from each minute’s load (set curves up under Admin → Fuel curves); it is labelled Estimated Value. Removing a generator keeps its history.</p>
       </section>
 
       <div className="row">

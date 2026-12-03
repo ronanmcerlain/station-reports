@@ -3,6 +3,9 @@
 The version shows in the site footer (from `package.json`), e.g. 1.6 or 1.6.2. Bump the minor number for each release of new
 features (1.4 → 1.5) and the patch number for fixes only (1.6 → 1.6.1).
 
+## 1.9.1 — 3 December 2026
+- Fuel dropdown lists ECU and every fuel curve by name (station editor and Fuel curves page; the latter saves on change)
+
 ## 1.9 — 3 December 2026
 - Admin → Fuel curves: add and edit curves (L/h or kWh/L at % of prime) with their source; assign a curve to
   any generators in bulk, or set them back to ECU

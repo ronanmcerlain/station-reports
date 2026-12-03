@@ -52,6 +52,27 @@ function CurveCard({ curve, used, onDone }: { curve: Curve | null; used: number;
   );
 }
 
+function FuelSelect({ id, value, curves }: { id: string; value: string | null; curves: string[] }) {
+  const router = useRouter();
+  const [v, setV] = useState(value ?? "");
+  const [state, setState] = useState<"" | "saving" | "saved" | "error">("");
+  return (
+    <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+      <select value={v} aria-label="Fuel" onChange={async (e) => {
+        const next = e.target.value; setV(next); setState("saving");
+        const r = await assignCurve([id], next || null);
+        setState(r.ok ? "saved" : "error"); if (r.ok) router.refresh();
+      }}>
+        <option value="">ECU</option>
+        {curves.map((c) => <option key={c} value={c}>{c}</option>)}
+      </select>
+      {state === "saving" && <span className="muted" style={{ fontSize: 12 }}>Saving…</span>}
+      {state === "saved" && <span style={{ color: "var(--green)" }}>✓</span>}
+      {state === "error" && <span style={{ color: "var(--red)", fontSize: 12 }}>Not saved</span>}
+    </span>
+  );
+}
+
 export function FuelCurvesEditor({ curves, gens }: { curves: Curve[]; gens: GenRow[] }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
@@ -89,7 +110,7 @@ export function FuelCurvesEditor({ curves, gens }: { curves: Curve[]; gens: GenR
             <tr key={g.id}>
               <td><input type="checkbox" checked={sel.has(g.id)} onChange={() => toggle(g.id)} aria-label={`Select ${g.station} ${g.label}`} /></td>
               <td>{g.station}</td><td>{g.label}</td><td>{g.asset}</td><td className="n">{g.kva || "–"}</td><td>{g.model || "–"}</td>
-              <td>{g.curve ? <span className="chip info">Estimate: {g.curve}</span> : <span className="chip ok">ECU</span>}</td>
+              <td><FuelSelect id={g.id} value={g.curve} curves={curves.map((c) => c.model)} /></td>
             </tr>
           ))}</tbody>
         </table></div>
