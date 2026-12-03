@@ -3,6 +3,13 @@
 The version shows in the site footer (from `package.json`), e.g. 1.6 or 1.6.2. Bump the minor number for each release of new
 features (1.4 → 1.5) and the patch number for fixes only (1.6 → 1.6.1).
 
+## 1.9 — 3 December 2026
+- Admin → Fuel curves: add and edit curves (L/h or kWh/L at % of prime) with their source; assign a curve to
+  any generators in bulk, or set them back to ECU
+- Each generator has its own fuel curve; station editor shows Fuel = ECU or Estimate (fuel curve) with a curve picker
+- Fuel correction factor (Fuel ×) removed: sets either report ECU fuel used or are estimated from a curve
+- All 1,278 kVA HRYW-1275 sets (Garden Well, Rosemont, Kathleen Valley, Comet) estimated from SS-STD-SPEC-005
+
 ## 1.8 — 3 December 2026
 - Fuel for sets without fuel metering is estimated from each minute's load using the model's fuel curve,
   and labelled "Estimated Value" on dashboards and reports (efficiency and emissions too)

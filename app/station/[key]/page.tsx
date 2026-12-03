@@ -70,13 +70,13 @@ export default async function StationDashboard({ params }: { params: Promise<{ k
   const { key } = await params;
   const { sb, profile } = await currentUser();
   const { data: st } = await sb.from("stations")
-    .select("id, key, name, doc_prefix, prime_factor, benchmark_point_pct, benchmark_kwh_per_l, clients(name), generators(label, asset, model, kva, role, fuel_factor, fuel_source, sort, active)")
+    .select("id, key, name, doc_prefix, prime_factor, benchmark_point_pct, benchmark_kwh_per_l, clients(name), generators(label, asset, model, kva, role, fuel_source, fuel_curve, sort, active)")
     .eq("key", key).maybeSingle();
   if (!st) notFound();
-  const gens = (st.generators as { label: string; asset: string; model: string | null; kva: number; role: string; fuel_factor: number; fuel_source: string; sort: number; active: boolean }[])
+  const gens = (st.generators as { label: string; asset: string; model: string | null; kva: number; role: string; fuel_source: string; fuel_curve: string | null; sort: number; active: boolean }[])
     .filter((g) => g.active).sort((a, b) => a.sort - b.sort);
-  const curves = await loadCurves(sb, gens.filter((g) => g.fuel_source === "estimate").map((g) => g.model));
-  const pgens = gens.map((g) => ({ label: g.label, primeKw: g.kva * Number(st.prime_factor), fuelFactor: Number(g.fuel_factor), fuelCurve: g.fuel_source === "estimate" ? curves.get(g.model ?? "") ?? null : null }));
+  const curves = await loadCurves(sb, gens.filter((g) => g.fuel_source === "estimate").map((g) => g.fuel_curve ?? g.model));
+  const pgens = gens.map((g) => ({ label: g.label, primeKw: g.kva * Number(st.prime_factor), fuelFactor: 1, fuelCurve: g.fuel_source === "estimate" ? curves.get(g.fuel_curve ?? g.model ?? "") ?? null : null }));
   const isSS = profile?.role === "silverstone";
 
   const today = perthDate(Date.now());

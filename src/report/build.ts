@@ -23,14 +23,14 @@ const pad = (n: number) => String(n).padStart(2, "0");
 /** Build a month's report figures from stored station days. */
 export async function buildMonthTelemetry(admin: SupabaseClient, stationId: string, year: number, month: number): Promise<ReportTelemetry> {
   const { data: st, error } = await admin.from("stations")
-    .select("key, name, site, doc_prefix, prime_factor, benchmark_point_pct, benchmark_kwh_per_l, benchmark_spec, commissioned_on, clients(name), generators(label, asset, model, engine, alternator, kva, role, fuel_factor, fuel_source, sort, active)")
+    .select("key, name, site, doc_prefix, prime_factor, benchmark_point_pct, benchmark_kwh_per_l, benchmark_spec, commissioned_on, clients(name), generators(label, asset, model, engine, alternator, kva, role, fuel_source, fuel_curve, sort, active)")
     .eq("id", stationId).single();
   if (error || !st) throw new Error(error?.message ?? "Station not found");
-  const gens = (st.generators as { label: string; asset: string; model: string | null; engine: string | null; alternator: string | null; kva: number; role: string; fuel_factor: number; fuel_source: string; sort: number; active: boolean }[])
+  const gens = (st.generators as { label: string; asset: string; model: string | null; engine: string | null; alternator: string | null; kva: number; role: string; fuel_source: string; fuel_curve: string | null; sort: number; active: boolean }[])
     .filter((g) => g.active).sort((a, b) => a.sort - b.sort);
   const pf = Number(st.prime_factor);
-  const curves = await loadCurves(admin, gens.filter((g) => g.fuel_source === "estimate").map((g) => g.model));
-  const pgens = gens.map((g) => ({ label: g.label, primeKw: Number(g.kva) * pf, fuelFactor: Number(g.fuel_factor), fuelCurve: g.fuel_source === "estimate" ? curves.get(g.model ?? "") ?? null : null }));
+  const curves = await loadCurves(admin, gens.filter((g) => g.fuel_source === "estimate").map((g) => g.fuel_curve ?? g.model));
+  const pgens = gens.map((g) => ({ label: g.label, primeKw: Number(g.kva) * pf, fuelFactor: 1, fuelCurve: g.fuel_source === "estimate" ? curves.get(g.fuel_curve ?? g.model ?? "") ?? null : null }));
 
   const first = `${year}-${pad(month)}-01`;
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();

@@ -4,7 +4,7 @@ import { currentUser } from "../../../src/supabase/server";
 import { supabaseAdmin } from "../../../src/supabase/admin";
 import { clientFromEnv } from "../../../src/comap/client";
 
-export interface GenForm { label: string; asset: string; comap_unit_name: string; kva: number; role: string; fuel_factor: number; fuel_source: string; model: string; engine: string; alternator: string; active: boolean }
+export interface GenForm { label: string; asset: string; comap_unit_name: string; kva: number; role: string; fuel_source: string; fuel_curve: string; model: string; engine: string; alternator: string; active: boolean }
 export interface StationForm {
   id?: string; key: string; name: string; client_id: string; site: string; doc_prefix: string;
   benchmark_point_pct: number; benchmark_kwh_per_l: number | null; benchmark_spec: string; commissioned_on: string; intro: string; active: boolean;
@@ -27,7 +27,7 @@ export async function saveStation(f: StationForm): Promise<{ ok?: string; error?
     labels.add(g.label.trim());
     if (!g.comap_unit_name) return { error: `${g.label}: choose its ComAp unit.` };
     if (!(Number(g.kva) > 0)) return { error: `${g.label}: enter the prime rating in kVA.` };
-    if (!(Number(g.fuel_factor) > 0)) return { error: `${g.label}: fuel correction must be above 0 (1 = none).` };
+    if (g.fuel_source === "estimate" && !g.fuel_curve) return { error: `${g.label}: choose a fuel curve, or set Fuel to ECU.` };
   }
   if (f.active && !gens.some((g) => g.active)) return { error: "An active station needs at least one active generator." };
 
@@ -46,7 +46,7 @@ export async function saveStation(f: StationForm): Promise<{ ok?: string; error?
   const { data: existing } = await admin.from("generators").select("id, label").eq("station_id", st.id);
   const up = gens.map((g, i) => ({
     station_id: st.id, label: g.label.trim(), asset: g.asset.trim() || g.label.trim(), comap_unit_name: g.comap_unit_name, kva: Number(g.kva),
-    role: g.role || "Duty", fuel_factor: Number(g.fuel_factor) || 1, fuel_source: g.fuel_source === "estimate" ? "estimate" : "meter", model: g.model.trim() || null, engine: g.engine.trim() || null,
+    role: g.role || "Duty", fuel_factor: 1, fuel_source: g.fuel_source === "estimate" ? "estimate" : "meter", fuel_curve: g.fuel_source === "estimate" ? g.fuel_curve || null : null, model: g.model.trim() || null, engine: g.engine.trim() || null,
     alternator: g.alternator.trim() || null, sort: i + 1, active: g.active,
   }));
   if (up.length) {

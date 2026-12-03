@@ -10,10 +10,11 @@ let unitsCache: { at: number; units: Unit[] } | null = null;
 export default async function EditStation({ params }: { params: Promise<{ key: string }> }) {
   const { key } = await params;
   const admin = supabaseAdmin();
-  const [{ data: clients }, { data: st }, { data: assigned }] = await Promise.all([
+  const [{ data: clients }, { data: st }, { data: assigned }, { data: curves }] = await Promise.all([
     admin.from("clients").select("id, name").order("name"),
     key === "new" ? Promise.resolve({ data: null }) : admin.from("stations").select("*, generators(*)").eq("key", key).maybeSingle(),
     admin.from("generators").select("comap_unit_name, label, active, stations(key, name)").eq("active", true),
+    admin.from("fuel_curves").select("model").order("model"),
   ]);
   if (key !== "new" && !st) notFound();
   let units: string[] = [], unitsError: string | null = null;
@@ -32,7 +33,7 @@ export default async function EditStation({ params }: { params: Promise<{ key: s
         benchmark_spec: st.benchmark_spec ?? "", commissioned_on: st.commissioned_on ?? "", intro: st.intro ?? "", active: st.active,
         generators: ((st.generators ?? []) as Record<string, unknown>[]).sort((a, b) => Number(a.sort) - Number(b.sort)).map((g) => ({
           label: String(g.label), asset: String(g.asset ?? ""), comap_unit_name: String(g.comap_unit_name), kva: Number(g.kva), role: String(g.role),
-          fuel_factor: Number(g.fuel_factor), fuel_source: String(g.fuel_source ?? "meter"), model: String(g.model ?? ""), engine: String(g.engine ?? ""), alternator: String(g.alternator ?? ""), active: Boolean(g.active),
+          fuel_source: String(g.fuel_source ?? "meter"), fuel_curve: String(g.fuel_curve ?? ""), model: String(g.model ?? ""), engine: String(g.engine ?? ""), alternator: String(g.alternator ?? ""), active: Boolean(g.active),
         })),
       }
     : { key: "", name: "", client_id: "", site: "", doc_prefix: "", benchmark_point_pct: 50, benchmark_kwh_per_l: null, benchmark_spec: "", commissioned_on: "", intro: "", active: false, generators: [] };
@@ -41,7 +42,7 @@ export default async function EditStation({ params }: { params: Promise<{ key: s
     <>
       <div><span className="eyebrow">Silverstone admin · Stations</span><h1>{st ? `${st.name} Power Station` : "Add a station"}</h1></div>
       {unitsError && <section className="card"><p style={{ margin: 0, color: "var(--red)" }}>Couldn&apos;t load the ComAp unit list: {unitsError}</p></section>}
-      <StationEditor initial={initial} clients={clients ?? []} units={units} usedBy={usedBy} />
+      <StationEditor initial={initial} clients={clients ?? []} units={units} usedBy={usedBy} curves={(curves ?? []).map((c) => c.model as string)} />
     </>
   );
 }

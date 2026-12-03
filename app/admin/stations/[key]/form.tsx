@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { ratingsFromComap, saveStation, type GenForm, type StationForm } from "../actions";
 
 const ROLES = ["Duty", "Standby", "Duty / standby", "Standby / duty"];
-const blankGen = (n: number): GenForm => ({ label: `G${n}`, asset: "", comap_unit_name: "", kva: 0, role: "Duty", fuel_factor: 1, fuel_source: "meter", model: "", engine: "", alternator: "", active: true });
+const blankGen = (n: number): GenForm => ({ label: `G${n}`, asset: "", comap_unit_name: "", kva: 0, role: "Duty", fuel_source: "meter", fuel_curve: "", model: "", engine: "", alternator: "", active: true });
 
 /** Guess label and asset from a ComAp unit name, e.g. "Tambrah G2 - GE147" → G2 / GE147. */
 function guess(name: string, n: number) {
@@ -13,7 +13,7 @@ function guess(name: string, n: number) {
   return { label: label ? `G${Number(label)}` : `G${n}`, asset };
 }
 
-export function StationEditor({ initial, clients, units, usedBy }: { initial: StationForm; clients: { id: string; name: string }[]; units: string[]; usedBy: Record<string, string> }) {
+export function StationEditor({ initial, clients, units, usedBy, curves }: { initial: StationForm; clients: { id: string; name: string }[]; units: string[]; usedBy: Record<string, string>; curves: string[] }) {
   const router = useRouter();
   const [f, setF] = useState<StationForm>(initial);
   const [msg, setMsg] = useState<{ ok?: string; error?: string }>({});
@@ -82,9 +82,9 @@ export function StationEditor({ initial, clients, units, usedBy }: { initial: St
         </div>
         {matches.length > 0 && <span className="muted" style={{ fontSize: 12 }}>Will add: {matches.join(" · ")}</span>}
         <div className="tw"><table>
-          <thead><tr><th>Label</th><th>Asset ID</th><th>ComAp unit</th><th className="n">Prime kVA</th><th>Role</th><th>Fuel</th><th className="n">Fuel ×</th><th>Make / model</th><th>Active</th><th></th></tr></thead>
+          <thead><tr><th>Label</th><th>Asset ID</th><th>ComAp unit</th><th className="n">Prime kVA</th><th>Role</th><th>Fuel</th><th>Make / model</th><th>Active</th><th></th></tr></thead>
           <tbody>
-            {f.generators.length === 0 && <tr><td colSpan={10} className="muted">No generators yet. Search for the station&apos;s ComAp units above.</td></tr>}
+            {f.generators.length === 0 && <tr><td colSpan={9} className="muted">No generators yet. Search for the station&apos;s ComAp units above.</td></tr>}
             {f.generators.map((g, i) => (
               <tr key={i}>
                 <td><input value={g.label} onChange={(e) => setGen(i, { label: e.target.value })} style={{ width: 60 }} aria-label="Label" /></td>
@@ -98,8 +98,16 @@ export function StationEditor({ initial, clients, units, usedBy }: { initial: St
                 </td>
                 <td className="n"><input type="number" min={0} value={g.kva || ""} onChange={(e) => setGen(i, { kva: Number(e.target.value) })} style={{ width: 80 }} aria-label="Prime kVA" /></td>
                 <td><select value={g.role} onChange={(e) => setGen(i, { role: e.target.value })} aria-label="Role">{ROLES.map((r) => <option key={r}>{r}</option>)}</select></td>
-                <td><select value={g.fuel_source} onChange={(e) => setGen(i, { fuel_source: e.target.value })} aria-label="Fuel source"><option value="meter">Meter</option><option value="estimate">Estimate from load</option></select></td>
-                <td className="n"><input type="number" step="0.01" min={0} value={g.fuel_factor} onChange={(e) => setGen(i, { fuel_factor: Number(e.target.value) })} style={{ width: 64 }} aria-label="Fuel correction" /></td>
+                <td>
+                  <select value={g.fuel_source} onChange={(e) => setGen(i, { fuel_source: e.target.value, fuel_curve: e.target.value === "estimate" ? (g.fuel_curve || (curves.includes(g.model) ? g.model : "")) : "" })} aria-label="Fuel source">
+                    <option value="meter">ECU</option><option value="estimate">Estimate (fuel curve)</option>
+                  </select>
+                  {g.fuel_source === "estimate" && (
+                    <select value={g.fuel_curve} onChange={(e) => setGen(i, { fuel_curve: e.target.value })} aria-label="Fuel curve" style={{ display: "block", marginTop: 4, maxWidth: 200 }}>
+                      <option value="">Choose curve…</option>{curves.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  )}
+                </td>
                 <td><input value={g.model} onChange={(e) => setGen(i, { model: e.target.value })} style={{ width: 170 }} aria-label="Make and model" /></td>
                 <td><input type="checkbox" checked={g.active} onChange={(e) => setGen(i, { active: e.target.checked })} aria-label="Active" /></td>
                 <td><button type="button" className="ghost" onClick={() => setF((x) => ({ ...x, generators: x.generators.filter((_, j) => j !== i) }))}>Remove</button></td>
@@ -107,7 +115,7 @@ export function StationEditor({ initial, clients, units, usedBy }: { initial: St
             ))}
           </tbody>
         </table></div>
-        <p className="muted" style={{ margin: 0, fontSize: 12 }}>Prime kVA is the nameplate prime rating; prime kW = kVA × 0.8. Fuel: “Estimate from load” for sets without a working fuel meter (uses the make/model’s fuel curve, so the model must match exactly, e.g. Himoinsa HRYW-1275 D5/6). Fuel × corrects a meter that reads low (e.g. 5 if it reads one-fifth). Removing a generator keeps its history.</p>
+        <p className="muted" style={{ margin: 0, fontSize: 12 }}>Prime kVA is the nameplate prime rating; prime kW = kVA × 0.8. Fuel: ECU uses the engine’s fuel-used figure (only ECU engines meter fuel reasonably accurately). Estimate works fuel out from each minute’s load using the chosen curve (set curves up under Admin → Fuel curves); it is labelled Estimated Value. Removing a generator keeps its history.</p>
       </section>
 
       <div className="row">
