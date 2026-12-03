@@ -24,7 +24,7 @@ export default async function Portal() {
               <Link href={`/station/${s.key}`}>Month to date →</Link>
             </div>
             {list.length === 0
-              ? <span className="muted">No reports published yet. Each month&apos;s report appears here on the 3rd.</span>
+              ? <span className="muted">No reports published yet.</span>
               : <ul style={{ margin: 0, paddingLeft: 18 }}>{list.map((r) => <li key={r.id}><Link href={`/report/${r.id}`}>{MONTHS[r.month - 1]} {r.year}</Link></li>)}</ul>}
           </section>
         );
