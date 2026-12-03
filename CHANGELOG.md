@@ -3,6 +3,13 @@
 The version shows in the site footer (from `package.json`), e.g. 1.6 or 1.6.2. Bump the minor number for each release of new
 features (1.4 → 1.5) and the patch number for fixes only (1.6 → 1.6.1).
 
+## 1.8 — 3 December 2026
+- Fuel for sets without fuel metering is estimated from each minute's load using the model's fuel curve,
+  and labelled "Estimated Value" on dashboards and reports (efficiency and emissions too)
+- Fuel curves per generator model; HRYW-1275 D5/6 from SS-STD-SPEC-005 (L/h at 25/50/75/100% PRP, 50 Hz)
+- Station editor: per-generator Fuel = Meter or Estimate from load
+- Kathleen Valley set to estimated fuel; sets rated 1,278 kVA PRP per SS-STD-SPEC-005
+
 ## 1.7.4 — 3 December 2026
 - Portal: shorter "No reports published yet." message
 

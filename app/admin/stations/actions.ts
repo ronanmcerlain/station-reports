@@ -4,7 +4,7 @@ import { currentUser } from "../../../src/supabase/server";
 import { supabaseAdmin } from "../../../src/supabase/admin";
 import { clientFromEnv } from "../../../src/comap/client";
 
-export interface GenForm { label: string; asset: string; comap_unit_name: string; kva: number; role: string; fuel_factor: number; model: string; engine: string; alternator: string; active: boolean }
+export interface GenForm { label: string; asset: string; comap_unit_name: string; kva: number; role: string; fuel_factor: number; fuel_source: string; model: string; engine: string; alternator: string; active: boolean }
 export interface StationForm {
   id?: string; key: string; name: string; client_id: string; site: string; doc_prefix: string;
   benchmark_point_pct: number; benchmark_kwh_per_l: number | null; benchmark_spec: string; commissioned_on: string; intro: string; active: boolean;
@@ -46,7 +46,7 @@ export async function saveStation(f: StationForm): Promise<{ ok?: string; error?
   const { data: existing } = await admin.from("generators").select("id, label").eq("station_id", st.id);
   const up = gens.map((g, i) => ({
     station_id: st.id, label: g.label.trim(), asset: g.asset.trim() || g.label.trim(), comap_unit_name: g.comap_unit_name, kva: Number(g.kva),
-    role: g.role || "Duty", fuel_factor: Number(g.fuel_factor) || 1, model: g.model.trim() || null, engine: g.engine.trim() || null,
+    role: g.role || "Duty", fuel_factor: Number(g.fuel_factor) || 1, fuel_source: g.fuel_source === "estimate" ? "estimate" : "meter", model: g.model.trim() || null, engine: g.engine.trim() || null,
     alternator: g.alternator.trim() || null, sort: i + 1, active: g.active,
   }));
   if (up.length) {

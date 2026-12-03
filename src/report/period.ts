@@ -2,11 +2,11 @@
  * Figures for any period built from stored station days (1-minute kW + hourly counters).
  * Used for the month-to-date dashboard, the same-days-last-month comparison and the monthly report.
  */
-import { fleetMonth, genFromMinutes, type FleetResult, type GenResult } from "./calc.ts";
+import { fleetMonth, genFromMinutes, type FleetResult, type FuelPoint, type GenResult } from "./calc.ts";
 
 export interface DayGen { kw: (number | null)[]; kwh: (number | null)[]; fuel: (number | null)[]; hours: (number | null)[] }
 export interface StationDay { day: string; gens: Record<string, DayGen>; complete: boolean; as_of: string }
-export interface PeriodGen { label: string; primeKw: number; fuelFactor: number }
+export interface PeriodGen { label: string; primeKw: number; fuelFactor: number; fuelCurve?: FuelPoint[] | null }
 
 export interface PeriodResult { gens: GenResult[]; fleet: FleetResult; minutes: number; hours: number }
 
@@ -38,7 +38,7 @@ export function periodFromDays(days: StationDay[], gens: PeriodGen[], minutes: n
     });
     const kwh = at("kwh"), fuel = at("fuel"), hrs = at("hours");
     return genFromMinutes({
-      id: g.label, primeKw: g.primeKw, fuelFactor: g.fuelFactor, minutes: kw, startMs, calHours: hours,
+      id: g.label, primeKw: g.primeKw, fuelFactor: g.fuelFactor, fuelCurve: g.fuelCurve, minutes: kw, startMs, calHours: hours,
       kwhStart: kwh.start, kwhEnd: kwh.end, fuelStart: fuel.start, fuelEnd: fuel.end, hoursStart: hrs.start, hoursEnd: hrs.end,
     });
   });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { counterAt, fleetMonth, genFromMinutes, genMonth, perMinute, perthMonth, toSeries, MIN } from "../src/report/calc.ts";
+import { counterAt, efficiencyAt, litresPerHourAt, fleetMonth, genFromMinutes, genMonth, perMinute, perthMonth, toSeries, MIN } from "../src/report/calc.ts";
 
 const iso = (t: number) => new Date(t).toISOString();
 
@@ -103,5 +103,42 @@ describe("generators without a rating", () => {
     expect(g.result.telemetryRunHours).toBe(1);
     expect(g.result.avgPctPrime).toBeNull();
     expect(g.result.bandHours).toEqual([0, 0, 0, 0, 0]);
+  });
+});
+
+describe("fuel estimated from load", () => {
+  const curve = [{ pct: 25, kwhPerL: 3.85 }, { pct: 50, kwhPerL: 4.14 }, { pct: 75, kwhPerL: 4.21 }];
+  it("interpolates the curve and holds flat beyond its ends", () => {
+    expect(efficiencyAt(curve, 50)).toBeCloseTo(4.14);
+    expect(efficiencyAt(curve, 37.5)).toBeCloseTo((3.85 + 4.14) / 2);
+    expect(efficiencyAt(curve, 10)).toBeCloseTo(3.85);
+    expect(efficiencyAt(curve, 100)).toBeCloseTo(4.21);
+    expect(efficiencyAt([], 50)).toBeNull();
+  });
+  it("uses the curve instead of the fuel counter and flags the result", () => {
+    // 10 h at 500 kW on a 1,000 kW prime set = 50% → 4.14 kWh/L → 5,000 kWh / 4.14 L
+    const g = genFromMinutes({ id: "G1", primeKw: 1000, fuelCurve: curve, minutes: new Array(600).fill(500), startMs: 0, calHours: 10,
+      kwhStart: 0, kwhEnd: 5000, fuelStart: 0, fuelEnd: 99999, hoursStart: 0, hoursEnd: 10 });
+    expect(g.result.fuelEstimated).toBe(true);
+    expect(g.result.fuelL).toBeCloseTo(5000 / 4.14, 0);
+    expect(g.result.kwhPerL).toBeCloseTo(4.14, 2);
+  });
+});
+
+describe("fuel from a litres-per-hour curve (SS-STD-SPEC-005)", () => {
+  const spec = [{ pct: 25, lph: 66.4 }, { pct: 50, lph: 123.3 }, { pct: 75, lph: 182.2 }, { pct: 100, lph: 245.7 }];
+  it("interpolates between load points and extends below 25%", () => {
+    expect(litresPerHourAt(spec, 50)).toBeCloseTo(123.3);
+    expect(litresPerHourAt(spec, 62.5)).toBeCloseTo((123.3 + 182.2) / 2);
+    expect(litresPerHourAt(spec, 0)).toBeCloseTo(66.4 - (123.3 - 66.4), 1); // idle burn ≈ 9.5 L/h
+    expect(litresPerHourAt(spec, 110)).toBeGreaterThan(245.7);
+  });
+  it("estimates a month's fuel for a 1,278 kVA set at 50% load", () => {
+    const prime = 1278 * 0.8; // 1,022.4 kW
+    const g = genFromMinutes({ id: "G1", primeKw: prime, fuelCurve: spec, minutes: new Array(600).fill(prime / 2), startMs: 0, calHours: 10,
+      kwhStart: 0, kwhEnd: prime * 5, fuelStart: 0, fuelEnd: 0, hoursStart: 0, hoursEnd: 10 });
+    expect(g.result.fuelL).toBeCloseTo(1233, 0);       // 10 h × 123.3 L/h
+    expect(g.result.kwhPerL).toBeCloseTo(4.146, 2);    // matches the spec's 50% point
+    expect(g.result.fuelEstimated).toBe(true);
   });
 });

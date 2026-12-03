@@ -32,7 +32,7 @@ export default async function EditStation({ params }: { params: Promise<{ key: s
         benchmark_spec: st.benchmark_spec ?? "", commissioned_on: st.commissioned_on ?? "", intro: st.intro ?? "", active: st.active,
         generators: ((st.generators ?? []) as Record<string, unknown>[]).sort((a, b) => Number(a.sort) - Number(b.sort)).map((g) => ({
           label: String(g.label), asset: String(g.asset ?? ""), comap_unit_name: String(g.comap_unit_name), kva: Number(g.kva), role: String(g.role),
-          fuel_factor: Number(g.fuel_factor), model: String(g.model ?? ""), engine: String(g.engine ?? ""), alternator: String(g.alternator ?? ""), active: Boolean(g.active),
+          fuel_factor: Number(g.fuel_factor), fuel_source: String(g.fuel_source ?? "meter"), model: String(g.model ?? ""), engine: String(g.engine ?? ""), alternator: String(g.alternator ?? ""), active: Boolean(g.active),
         })),
       }
     : { key: "", name: "", client_id: "", site: "", doc_prefix: "", benchmark_point_pct: 50, benchmark_kwh_per_l: null, benchmark_spec: "", commissioned_on: "", intro: "", active: false, generators: [] };

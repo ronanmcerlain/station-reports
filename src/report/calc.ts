@@ -93,6 +93,8 @@ export interface GenResult {
   bandHours: number[]; // <20, 20-30, 30-70, 70-100, >100 % of prime
   telemetryRunHours: number;
   powerCoveragePct: number;
+  /** Fuel estimated from load (no fuel meter). */
+  fuelEstimated?: boolean;
 }
 
 const RUNNING_KW = 1;
@@ -109,8 +111,39 @@ export function genMonth(g: GenInput, start: number, end: number, calHours: numb
   return r;
 }
 
+/** A fuel curve point: % of prime load with either litres per hour (from spec sheets) or kWh/L. */
+export interface FuelPoint { pct: number; lph?: number; kwhPerL?: number }
+
+/**
+ * Litres per hour at a given % of prime, from L/h points: straight-line interpolation, extended along the end
+ * segments below the lowest and above the highest point (so light-load running keeps an idle burn), never below 0.
+ */
+export function litresPerHourAt(curve: FuelPoint[], pct: number): number | null {
+  const c = curve.filter((p) => p.lph != null && p.lph > 0).sort((a, b) => a.pct - b.pct) as { pct: number; lph: number }[];
+  if (!c.length) return null;
+  if (c.length === 1) return (c[0].lph * pct) / c[0].pct;
+  let i = 1;
+  while (i < c.length - 1 && pct > c[i].pct) i++;
+  const a = c[i - 1], b = c[i];
+  return Math.max(0, a.lph + ((pct - a.pct) / (b.pct - a.pct)) * (b.lph - a.lph));
+}
+
+/** kWh/L at a given % of prime, by straight-line interpolation of the curve (flat beyond its ends). */
+export function efficiencyAt(curve: FuelPoint[], pct: number): number | null {
+  const c = curve.filter((p) => (p.kwhPerL ?? 0) > 0).sort((a, b) => a.pct - b.pct) as { pct: number; kwhPerL: number }[];
+  if (!c.length) return null;
+  if (pct <= c[0].pct) return c[0].kwhPerL;
+  for (let i = 1; i < c.length; i++) if (pct <= c[i].pct) {
+    const a = c[i - 1], b = c[i];
+    return a.kwhPerL + ((pct - a.pct) / (b.pct - a.pct)) * (b.kwhPerL - a.kwhPerL);
+  }
+  return c[c.length - 1].kwhPerL;
+}
+
 export interface MinutesInput {
   id: string; primeKw: number; fuelFactor?: number;
+  /** When set, fuel is estimated from each minute's load with this curve instead of the fuel counter. */
+  fuelCurve?: FuelPoint[] | null;
   minutes: (number | null)[]; startMs: number; calHours: number;
   kwhStart: number | null; kwhEnd: number | null; fuelStart: number | null; fuelEnd: number | null; hoursStart: number | null; hoursEnd: number | null;
 }
@@ -119,8 +152,22 @@ export interface MinutesInput {
 export function genFromMinutes(g: MinutesInput): { result: GenResult; minutes: (number | null)[] } {
   const diff = (a: number | null, b: number | null) => (a == null || b == null ? null : b - a);
   const kwh = diff(g.kwhStart, g.kwhEnd);
-  const fuelRaw = diff(g.fuelStart, g.fuelEnd);
-  const fuelL = fuelRaw == null ? null : fuelRaw * (g.fuelFactor ?? 1);
+  const estimate = !!g.fuelCurve?.length && g.primeKw > 0;
+  let fuelL: number | null;
+  if (estimate) {
+    let litres = 0;
+    const byLph = g.fuelCurve!.some((p) => p.lph != null);
+    for (const m of g.minutes) {
+      if (m == null || m <= RUNNING_KW) continue;
+      const pct = (m / g.primeKw) * 100;
+      if (byLph) litres += (litresPerHourAt(g.fuelCurve!, pct) ?? 0) / 60;
+      else { const eff = efficiencyAt(g.fuelCurve!, pct); if (eff) litres += m / 60 / eff; }
+    }
+    fuelL = litres;
+  } else {
+    const fuelRaw = diff(g.fuelStart, g.fuelEnd);
+    fuelL = fuelRaw == null ? null : fuelRaw * (g.fuelFactor ?? 1);
+  }
   const runHours = diff(g.hoursStart, g.hoursEnd);
   const minutes = g.minutes;
   const covered = minutes.filter((m) => m != null).length;
@@ -164,6 +211,7 @@ export function genFromMinutes(g: MinutesInput): { result: GenResult; minutes: (
       bandHours: bands.map((b) => Math.round(b * 10) / 10),
       telemetryRunHours: Math.round((runMin / 60) * 10) / 10,
       powerCoveragePct: minutes.length ? (covered / minutes.length) * 100 : 0,
+      fuelEstimated: estimate,
     },
   };
 }
@@ -174,6 +222,8 @@ export interface FleetResult {
   utilPct: number; kwhPerL: number | null; avgKwRunning: number | null; avgPctPrime: number | null;
   opHours: number; avgSiteKw: number | null; peakSiteKw: number | null; p95SiteKw: number | null; minSiteKw: number | null;
   bandHours: number[];
+  /** Number of sets whose fuel was estimated from load. */
+  fuelEstimatedSets: number;
   scope1T: number; scope3T: number; intensityKgPerMWh: number | null;
   daily: { day: number; hours: number; avgKw: number | null; peakKw: number | null; minKw: number | null }[];
 }
@@ -212,6 +262,7 @@ export function fleetMonth(gens: { result: GenResult; minutes: (number | null)[]
     p95SiteKw: percentile(sorted, 95),
     minSiteKw: sorted.length ? sorted[0] : null,
     bandHours: [0, 1, 2, 3, 4].map((i) => Math.round(gens.reduce((a, g) => a + g.result.bandHours[i], 0) * 10) / 10),
+    fuelEstimatedSets: gens.filter((g) => g.result.fuelEstimated).length,
     scope1T, scope3T,
     intensityKgPerMWh: kwh ? (scope1T * 1e6) / kwh : null,
     daily: Array.from({ length: days }, (_, k) => {

@@ -65,7 +65,7 @@ export function ReportView({ t, c, showActions }: { t: ReportTelemetry; c: Repor
         <p className="sub">Operations</p>
         <div className="kpis">
           <Kpi l="Energy generated" v={n(f.kwh)} u="kWh" /><Kpi l="Engine hours" v={n(f.runHours, 1)} u="h" /><Kpi l="Availability" v={`${n(c.availabilityPct)}%`} u="system" />
-          <Kpi l="Fleet utilisation" v={`${n(f.utilPct, 1)}%`} u="of available hours" /><Kpi l="Diesel consumed" v={n(f.fuelL)} u="L" /><Kpi l="Fleet efficiency" v={n(f.kwhPerL, 2)} u="kWh/L" />
+          <Kpi l="Fleet utilisation" v={`${n(f.utilPct, 1)}%`} u="of available hours" /><Kpi l="Diesel consumed" v={n(f.fuelL)} u={f.fuelEstimatedSets ? "L · includes Estimated Value" : "L"} /><Kpi l="Fleet efficiency" v={n(f.kwhPerL, 2)} u="kWh/L" />
         </div>
         <p className="sub">Emissions</p>
         <div className="kpis"><Kpi l="Scope 1" v={n(f.scope1T, 1)} u="t CO₂-e" /><Kpi l="Scope 1 + 3" v={n(f.scope1T + f.scope3T, 1)} u="t CO₂-e" /><Kpi l="Intensity" v={n(f.intensityKgPerMWh)} u="kg CO₂-e/MWh" /></div>
@@ -118,16 +118,17 @@ export function ReportView({ t, c, showActions }: { t: ReportTelemetry; c: Repor
 
       <Sec num="03" title="Fuel & efficiency" id="s3">
         <div className="kpis">
-          <Kpi l="Diesel consumed" v={n(f.fuelL)} u="L" /><Kpi l="Fleet efficiency" v={n(f.kwhPerL, 2)} u="kWh/L" /><Kpi l="Specific consumption" v={n(f.kwhPerL ? 1 / f.kwhPerL : null, 3)} u="L/kWh" />
+          <Kpi l="Diesel consumed" v={n(f.fuelL)} u={f.fuelEstimatedSets ? "L · includes Estimated Value" : "L"} /><Kpi l="Fleet efficiency" v={n(f.kwhPerL, 2)} u="kWh/L" /><Kpi l="Specific consumption" v={n(f.kwhPerL ? 1 / f.kwhPerL : null, 3)} u="L/kWh" />
           {bm ? <Kpi l={`Of ${S.benchmarkPointPct}% PRP benchmark`} v={`${n(f.kwhPerL ? (f.kwhPerL / bm) * 100 : null, 1)}%`} u={`${n(bm, 2)} kWh/L`} /> : null}
         </div>
         <div className="tw"><table>
           <thead><tr><th>Generator</th><th className="n">Fuel (L)</th><th className="n">Energy (kWh)</th><th className="n">Efficiency (kWh/L)</th><th className="n">L/kWh</th><th className="n">Benchmark (kWh/L)</th></tr></thead>
           <tbody>
-            {g.map((x) => <tr key={x.label}><td>{x.label} ({x.asset})</td><td className="n">{n(x.fuelL)}</td><td className="n">{n(x.kwh)}</td><td className="n">{n(x.kwhPerL, 2)}</td><td className="n">{n(x.kwhPerL ? 1 / x.kwhPerL : null, 3)}</td><td className="n">{n(bm, 2)}</td></tr>)}
+            {g.map((x) => <tr key={x.label}><td>{x.label} ({x.asset})</td><td className="n">{n(x.fuelL)}{x.fuelEstimated ? <span className="chip info" style={{ marginLeft: 6 }}>Estimated Value</span> : null}</td><td className="n">{n(x.kwh)}</td><td className="n">{n(x.kwhPerL, 2)}{x.fuelEstimated ? <span className="chip info" style={{ marginLeft: 6 }}>Estimated Value</span> : null}</td><td className="n">{n(x.kwhPerL ? 1 / x.kwhPerL : null, 3)}</td><td className="n">{n(bm, 2)}</td></tr>)}
             <tr className="tot"><td>Fleet</td><td className="n">{n(f.fuelL)}</td><td className="n">{n(f.kwh)}</td><td className="n">{n(f.kwhPerL, 2)}</td><td className="n">{n(f.kwhPerL ? 1 / f.kwhPerL : null, 3)}</td><td className="n">{n(bm, 2)}</td></tr>
           </tbody>
         </table></div>
+        {f.fuelEstimatedSets ? <p className="note">Estimated Value: no fuel metering on {g.filter((x) => x.fuelEstimated).map((x) => x.label).join(", ")}. Fuel is estimated from each minute&apos;s load using the manufacturer&apos;s fuel consumption at 25/50/75/100% PRP (SS-STD-SPEC-005), so efficiency and emissions for these sets are also estimated values.</p> : null}
         {bm ? <p className="note">Benchmark: manufacturer efficiency at {S.benchmarkPointPct}% PRP{S.benchmarkSpec ? ` (${S.benchmarkSpec})` : ""}.</p> : null}
         <div className="charts"><div className="chart"><h4>Fuel efficiency by generator (kWh/L)</h4>
           <Bars cats={[...ids, "Fleet"]} dec={2} max={Math.max(5, (bm ?? 0) * 1.2)} series={[{ name: "kWh/L", vals: [...g.map((x) => x.kwhPerL), f.kwhPerL], color: "var(--blue)" }]} refs={bm ? [{ v: bm, color: "var(--grey)" }] : []} />
@@ -137,7 +138,7 @@ export function ReportView({ t, c, showActions }: { t: ReportTelemetry; c: Repor
 
       <Sec num="04" title="Emissions" id="s4">
         <div className="kpis">
-          <Kpi l="Scope 1" v={n(f.scope1T, 1)} u="t CO₂-e" /><Kpi l="Scope 3" v={n(f.scope3T, 1)} u="t CO₂-e" /><Kpi l="Scope 1 + 3" v={n(f.scope1T + f.scope3T, 1)} u="t CO₂-e" />
+          <Kpi l="Scope 1" v={n(f.scope1T, 1)} u={f.fuelEstimatedSets ? "t CO₂-e · includes Estimated Value" : "t CO₂-e"} /><Kpi l="Scope 3" v={n(f.scope3T, 1)} u="t CO₂-e" /><Kpi l="Scope 1 + 3" v={n(f.scope1T + f.scope3T, 1)} u="t CO₂-e" />
           <Kpi l="Intensity (Scope 1)" v={n(f.intensityKgPerMWh)} u="kg CO₂-e/MWh" /><Kpi l="Intensity (Scope 1 + 3)" v={n(f.kwh ? ((f.scope1T + f.scope3T) * 1e6) / f.kwh : null)} u="kg CO₂-e/MWh" />
           <Kpi l="Change on prior month" v={P ? pct(f.intensityKgPerMWh, P.intensityKgPerMWh) : "–"} u={P ? "Scope 1 intensity" : "First report"} />
         </div>

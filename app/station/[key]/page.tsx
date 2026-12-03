@@ -5,6 +5,7 @@ import { addDays, perthDate, perthDayStart } from "../../../src/report/days";
 import { periodFromDays, type StationDay, type PeriodResult } from "../../../src/report/period";
 import { monthStarts } from "../../../src/report/refresh";
 import { loadStatus } from "../../../src/report/status";
+import { loadCurves } from "../../../src/report/curves";
 import { LiveStatus, RefreshButton } from "./live";
 
 export const dynamic = "force-dynamic";
@@ -69,12 +70,13 @@ export default async function StationDashboard({ params }: { params: Promise<{ k
   const { key } = await params;
   const { sb, profile } = await currentUser();
   const { data: st } = await sb.from("stations")
-    .select("id, key, name, doc_prefix, prime_factor, benchmark_point_pct, benchmark_kwh_per_l, clients(name), generators(label, asset, kva, role, fuel_factor, sort, active)")
+    .select("id, key, name, doc_prefix, prime_factor, benchmark_point_pct, benchmark_kwh_per_l, clients(name), generators(label, asset, model, kva, role, fuel_factor, fuel_source, sort, active)")
     .eq("key", key).maybeSingle();
   if (!st) notFound();
-  const gens = (st.generators as { label: string; asset: string; kva: number; role: string; fuel_factor: number; sort: number; active: boolean }[])
+  const gens = (st.generators as { label: string; asset: string; model: string | null; kva: number; role: string; fuel_factor: number; fuel_source: string; sort: number; active: boolean }[])
     .filter((g) => g.active).sort((a, b) => a.sort - b.sort);
-  const pgens = gens.map((g) => ({ label: g.label, primeKw: g.kva * Number(st.prime_factor), fuelFactor: Number(g.fuel_factor) }));
+  const curves = await loadCurves(sb, gens.filter((g) => g.fuel_source === "estimate").map((g) => g.model));
+  const pgens = gens.map((g) => ({ label: g.label, primeKw: g.kva * Number(st.prime_factor), fuelFactor: Number(g.fuel_factor), fuelCurve: g.fuel_source === "estimate" ? curves.get(g.model ?? "") ?? null : null }));
   const isSS = profile?.role === "silverstone";
 
   const today = perthDate(Date.now());
@@ -130,7 +132,7 @@ export default async function StationDashboard({ params }: { params: Promise<{ k
         <div className="kpis">
           <Kpi label="Energy generated" value={n(f.kwh)} unit="kWh" now={f.kwh} prev={pf?.kwh ?? null} />
           <Kpi label="Engine hours" value={n(f.runHours, 1)} unit="h" now={f.runHours} prev={pf?.runHours ?? null} />
-          <Kpi label="Diesel consumed" value={n(f.fuelL)} unit="L" now={f.fuelL} prev={pf?.fuelL ?? null} invert />
+          <Kpi label="Diesel consumed" value={n(f.fuelL)} unit={f.fuelEstimatedSets ? `L · Estimated Value (${f.fuelEstimatedSets} set${f.fuelEstimatedSets > 1 ? "s" : ""} without fuel metering)` : "L"} now={f.fuelL} prev={pf?.fuelL ?? null} invert />
           <Kpi label="Fleet efficiency" value={n(f.kwhPerL, 2)} unit={benchPct ? `kWh/L · ${n(benchPct, 0)}% of ${st.benchmark_point_pct}% PRP benchmark` : "kWh/L"} now={f.kwhPerL} prev={pf?.kwhPerL ?? null} />
           <Kpi label="Fleet utilisation" value={`${n(f.utilPct, 1)}%`} unit="of available hours" now={f.utilPct} prev={pf?.utilPct ?? null} pts />
           <Kpi label="Average site load" value={n(f.avgSiteKw)} unit="kW while operating" now={f.avgSiteKw} prev={pf?.avgSiteKw ?? null} />
@@ -153,7 +155,7 @@ export default async function StationDashboard({ params }: { params: Promise<{ k
               return (
                 <tr key={g.id}>
                   <td>{g.id} ({gens[i].asset})</td>
-                  <td className="n">{n(g.runHours, 1)}</td><td className="n">{n(g.kwh)}</td><td className="n">{n(g.fuelL)}</td><td className="n">{n(g.kwhPerL, 2)}</td>
+                  <td className="n">{n(g.runHours, 1)}</td><td className="n">{n(g.kwh)}</td><td className="n">{n(g.fuelL)}{g.fuelEstimated ? <span className="chip info" style={{ marginLeft: 6 }}>Estimated Value</span> : null}</td><td className="n">{n(g.kwhPerL, 2)}{g.fuelEstimated ? <span className="chip info" style={{ marginLeft: 6 }}>Estimated Value</span> : null}</td>
                   <td className="n">{n(g.avgKw)}</td><td className="n">{n(g.maxKw)}</td><td className="n">{g.avgPctPrime == null ? "–" : `${n(g.avgPctPrime, 1)}%`}</td><td className="n">{g.utilPct == null ? "–" : `${n(g.utilPct, 1)}%`}</td>
                   <td><span className={`chip ${s.cls}`}>{s.text}</span></td>
                 </tr>
