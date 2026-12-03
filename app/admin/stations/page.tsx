@@ -27,7 +27,7 @@ export default async function Stations() {
         <Link href="/admin/stations/new"><button type="button">Add station</button></Link>
       </div>
       <section className="card">
-        <p className="muted" style={{ margin: 0 }}>Edit a station&apos;s name, client or site number here and click Save. Use <strong>Edit all</strong> for generators, kVA, benchmark and to activate a draft.</p>
+        <p className="muted" style={{ margin: 0 }}>Edit a station&apos;s name, client or site number here and click Save. Use <strong>Edit all</strong> for generators, kVA, benchmark and to activate a draft. Clients always see month-to-date data for all their stations; <strong>Active</strong> turns on monthly reports.</p>
         <StationsTable rows={rows} clients={clients ?? []} />
         <p className="muted" style={{ margin: 0, fontSize: 12 }}>Data is collected for drafts too, so history is ready when a station goes live.</p>
       </section>

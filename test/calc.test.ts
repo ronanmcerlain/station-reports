@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { counterAt, fleetMonth, genMonth, perMinute, perthMonth, toSeries, MIN } from "../src/report/calc.ts";
+import { counterAt, fleetMonth, genFromMinutes, genMonth, perMinute, perthMonth, toSeries, MIN } from "../src/report/calc.ts";
 
 const iso = (t: number) => new Date(t).toISOString();
 
@@ -91,5 +91,17 @@ describe("min kW ignores start-up and shut-down", () => {
       ]),
     }, start, end, 6);
     expect(g.result.minKw10).toBe(100);
+  });
+});
+
+describe("generators without a rating", () => {
+  it("gives energy, hours and max kW but no % prime or load bands", () => {
+    const g = genFromMinutes({ id: "G1", primeKw: 0, minutes: new Array(60).fill(150), startMs: 0, calHours: 1,
+      kwhStart: 0, kwhEnd: 150, fuelStart: 0, fuelEnd: 40, hoursStart: 0, hoursEnd: 1 });
+    expect(g.result.kwh).toBe(150);
+    expect(g.result.maxKw).toBe(150);
+    expect(g.result.telemetryRunHours).toBe(1);
+    expect(g.result.avgPctPrime).toBeNull();
+    expect(g.result.bandHours).toEqual([0, 0, 0, 0, 0]);
   });
 });

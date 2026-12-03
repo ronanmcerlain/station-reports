@@ -149,7 +149,7 @@ export default async function StationDashboard({ params }: { params: Promise<{ k
           <thead><tr><th>Generator</th><th className="n">Run h</th><th className="n">Energy (kWh)</th><th className="n">Fuel (L)</th><th className="n">kWh/L</th><th className="n">Avg kW</th><th className="n">Max kW</th><th className="n">Avg % PRP</th><th className="n">Utilisation</th><th>Load status</th></tr></thead>
           <tbody>
             {mtd.gens.map((g, i) => {
-              const s = loadStatus(g.runHours ? g.avgPctPrime : null, gens[i].role);
+              const s = !(Number(gens[i].kva) > 0) ? { text: "Rating not set", cls: "info" } : loadStatus(g.runHours ? g.avgPctPrime : null, gens[i].role);
               return (
                 <tr key={g.id}>
                   <td>{g.id} ({gens[i].asset})</td>

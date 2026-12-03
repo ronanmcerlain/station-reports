@@ -8,7 +8,7 @@ export default async function Portal() {
   const { sb, profile } = await currentUser();
   const [{ data: client }, { data: stations }, { data: reports }] = await Promise.all([
     profile?.client_id ? sb.from("clients").select("name").eq("id", profile.client_id).maybeSingle() : Promise.resolve({ data: null }),
-    sb.from("stations").select("id, key, name, doc_prefix").eq("active", true).order("name"),
+    sb.from("stations").select("id, key, name, doc_prefix").order("name"),
     sb.from("reports").select("id, station_id, year, month, rev, published_at").eq("status", "published").order("year", { ascending: false }).order("month", { ascending: false }),
   ]);
   return (

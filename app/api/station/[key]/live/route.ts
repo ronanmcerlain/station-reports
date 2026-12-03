@@ -39,7 +39,7 @@ export async function GET(_: Request, ctx: { params: Promise<{ key: string }> })
       return {
         label: g.label, asset: g.asset,
         kw: Number.isFinite(kw) ? kw : null,
-        pctPrime: Number.isFinite(kw) ? (kw / primeKw) * 100 : null,
+        pctPrime: Number.isFinite(kw) && primeKw > 0 ? (kw / primeKw) * 100 : null,
         engineState: v(LIVE.engineState)?.value ?? null,
         breakerState: v(LIVE.breakerState)?.value ?? null,
         fuelPct: v(LIVE.fuelLevel)?.value != null ? Number(v(LIVE.fuelLevel)!.value) : null,

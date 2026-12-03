@@ -130,6 +130,7 @@ export function genFromMinutes(g: MinutesInput): { result: GenResult; minutes: (
     if (m == null || m <= RUNNING_KW) return;
     runMin++;
     if (maxKw == null || m > maxKw) maxKw = m;
+    if (!(g.primeKw > 0)) return; // rating not set yet: no load bands
     const pct = (m / g.primeKw) * 100;
     bands[pct < 20 ? 0 : pct < 30 ? 1 : pct <= 70 ? 2 : pct <= 100 ? 3 : 4] += 1 / 60;
   });
@@ -156,7 +157,7 @@ export function genFromMinutes(g: MinutesInput): { result: GenResult; minutes: (
       primeKw: g.primeKw,
       counters: { kwhStart: g.kwhStart, kwhEnd: g.kwhEnd, fuelStart: g.fuelStart, fuelEnd: g.fuelEnd, hoursStart: g.hoursStart, hoursEnd: g.hoursEnd, exact: true },
       runHours, kwh, fuelL, avgKw,
-      avgPctPrime: avgKw == null ? null : (avgKw / g.primeKw) * 100,
+      avgPctPrime: avgKw == null || !(g.primeKw > 0) ? null : (avgKw / g.primeKw) * 100,
       maxKw, minKw10, minKw10At,
       utilPct: runHours == null ? null : (runHours / g.calHours) * 100,
       kwhPerL: kwh != null && fuelL ? kwh / fuelL : null,
@@ -204,7 +205,7 @@ export function fleetMonth(gens: { result: GenResult; minutes: (number | null)[]
     utilPct: (runHours / (calHours * gens.length)) * 100,
     kwhPerL: fuelL ? kwh / fuelL : null,
     avgKwRunning,
-    avgPctPrime: avgKwRunning == null ? null : (avgKwRunning / primeKw) * 100,
+    avgPctPrime: avgKwRunning == null || !(primeKw > 0) ? null : (avgKwRunning / primeKw) * 100,
     opHours: Math.round(opHours * 10) / 10,
     avgSiteKw: opHours ? kwh / opHours : null,
     peakSiteKw: sorted.length ? sorted[sorted.length - 1] : null,

@@ -3,6 +3,11 @@
 The version shows in the site footer (from `package.json`), e.g. 1.6 or 1.6.2. Bump the minor number for each release of new
 features (1.4 → 1.5) and the patch number for fixes only (1.6 → 1.6.1).
 
+## 1.7.3 — 3 December 2026
+- Clients see all their stations and month-to-date data, whether or not the station's monthly report is set up
+  ("Active" now only controls monthly reports)
+- Stations without kVA ratings show "Rating not set" instead of load percentages
+
 ## 1.7.2 — 3 December 2026
 - Sign-in links open a "Sign in" button page and only sign in when it is pressed, so email security scanners
   (Gmail, Outlook) can't use up the one-time link
