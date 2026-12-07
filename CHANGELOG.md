@@ -3,6 +3,9 @@
 The version shows in the site footer (from `package.json`), e.g. 1.6 or 1.6.2. Bump the minor number for each release of new
 features (1.4 → 1.5) and the patch number for fixes only (1.6 → 1.6.1).
 
+## 1.9.4 — 7 December 2026
+- Users: people active in the last 5 minutes show their name in green with an Online tag; "Last active" column
+
 ## 1.9.3 — 3 December 2026
 - New address https://silverstone-reports.vercel.app: site URL, sign-in links, invites and the 15-minute refresh updated
 

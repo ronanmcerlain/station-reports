@@ -1,12 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 
 /**
  * Keeps the Supabase session fresh and protects pages:
  *  - /admin and /api/admin: Silverstone staff only
  *  - /portal: any signed-in user
  */
-export async function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest, ev: NextFetchEvent) {
   let res = NextResponse.next({ request: req });
   const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: {
@@ -19,6 +19,8 @@ export async function middleware(req: NextRequest) {
     },
   });
   const { data: { user } } = await sb.auth.getUser();
+  // Presence for the Users page: record activity (the database writes at most once a minute per user).
+  if (user) ev.waitUntil(Promise.resolve(sb.rpc("touch_last_seen")).then(() => undefined, () => undefined));
   const path = req.nextUrl.pathname;
   const isApi = path.startsWith("/api/");
   const needsAdmin = path.startsWith("/admin") || path.startsWith("/api/admin");
@@ -40,4 +42,4 @@ export async function middleware(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/admin/:path*", "/api/admin/:path*", "/portal/:path*", "/station/:path*", "/report/:path*", "/login", "/auth/:path*"] };
+export const config = { matcher: ["/admin/:path*", "/api/admin/:path*", "/portal/:path*", "/station/:path*", "/report/:path*", "/api/station/:path*", "/login", "/auth/:path*"] };
