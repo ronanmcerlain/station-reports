@@ -47,7 +47,7 @@ describe("MaintainX", () => {
   });
 });
 
-import { meterMismatch, procedureSections, toDetail, workOrderList } from "../src/maintainx/detail.ts";
+import { meterMismatch, procedureSections, summarise, toDetail, workOrderList } from "../src/maintainx/detail.ts";
 import type { MxField } from "../src/maintainx/client.ts";
 
 describe("MaintainX work order detail", () => {
@@ -68,12 +68,26 @@ describe("MaintainX work order detail", () => {
     const s = procedureSections(fields);
     expect(s.map((x) => x.heading)).toEqual(["Starting System", null]);
     expect(s[0].answers).toHaveLength(1);
-    expect(s[0].answers[0].photos[0]).toMatchObject({ url: "https://x/p.jpg", isImage: true });
     const top = s[1].answers;
-    expect(top.map((a) => a.answer)).toEqual(["1922", "331769", "Between 30% - 70%", "Signed"]);
+    expect(top.map((a) => a.answer)).toEqual(["1922", "331769", "Between 30% - 70%"]);
     expect(top[1].meter).toBe("GE134 (Hours)");
     expect(top[1].meterWarning).toMatch(/Hours meter/);
     expect(top[0].meterWarning).toBeFalsy();
+  });
+
+  it("summarises the works briefly: checks, failures, readings and real notes only", () => {
+    const m = summarise(procedureSections([...fields,
+      f({ id: 20, type: "INSPECTION_CHECK", label: "Fan Belt", value: { text: "FAIL" } }),
+      f({ id: 21, type: "TEXT", label: "Service recommendations and comments", value: { text: "Replace fan belt next visit" } }),
+      f({ id: 22, type: "TEXT", label: "Other comments", value: { text: "Nil" } }),
+      f({ id: 23, type: "TEXT", label: "Technicians Name:", value: { text: "Michael" } }),
+    ]));
+    expect(m.checks).toBe(2);
+    expect(m.failed).toEqual(["Fan Belt"]);
+    expect(m.readings.map((r) => r.label)).toEqual(["Hour Meter Reading", "Kilowatt Meter Reading", "As Found Engine Load"]);
+    expect(m.notes).toEqual([{ label: "Service recommendations and comments", text: "Replace fan belt next visit" }]);
+    expect(m.meterWarnings).toHaveLength(1);
+    expect(JSON.stringify(m)).not.toMatch(/https:/);
   });
 
   it("only warns when label and meter unit disagree", () => {

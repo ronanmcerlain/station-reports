@@ -3,6 +3,10 @@
 The version shows in the site footer (from `package.json`), e.g. 1.6 or 1.6.2. Bump the minor number for each release of new
 features (1.4 → 1.5) and the patch number for fixes only (1.6 → 1.6.1).
 
+## 2.1.1 — 8 December 2026
+- Work order view is now a brief description of the works: work description, checks passed/failed, readings,
+  the technician's recommendations, parts and comments. No photos or full checklist (open it in MaintainX for those)
+
 ## 2.1 — 8 December 2026
 - Admin → MaintainX: work orders and service reports for linked generators (updated in the last 30 days, plus all open),
   filter by station, status and text; click a row to see the full service report (procedure answers grouped by heading,
