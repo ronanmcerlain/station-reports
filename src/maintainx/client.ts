@@ -9,6 +9,19 @@ export interface MxWorkOrder {
   status: string; type?: string | null; priority?: string | null; createdAt: string; completedAt?: string | null; updatedAt?: string;
 }
 export interface MxMeterReading { id: string; meterId: number; value: number; readingDate: string }
+export interface MxAttachment { id: number; fileName?: string; url: string; mimeType?: string }
+export interface MxField {
+  id: number; parentId: number | null; type: string; label: string; description?: string | null;
+  value?: { text?: string | null; attachments?: MxAttachment[] } | null;
+  meter?: { id: number; name: string; unit?: string | null } | null;
+}
+export interface MxWorkOrderFull extends MxWorkOrder {
+  completerId?: number | null; assigneeIds?: number[]; categories?: string[]; dueDate?: string | null;
+  attachments?: MxAttachment[]; procedure?: { title?: string; fields?: MxField[] } | null;
+  parts?: { id: number; name: string; quantityUsed?: number | null }[];
+  asset?: { id: number; name: string } | null; location?: { id: number; name: string } | null;
+}
+let userCache: { at: number; names: Map<number, string> } | null = null;
 
 export class MaintainxError extends Error {
   constructor(message: string, public status?: number) { super(message); this.name = "MaintainxError"; }
@@ -33,22 +46,53 @@ export class MaintainxClient {
     throw new MaintainxError(`MaintainX ${path.split("?")[0]} kept failing after retries`);
   }
 
-  /** Work orders for the given assets updated since `since`, all pages. */
-  async workOrders(assetIds: number[], since: Date): Promise<MxWorkOrder[]> {
+  /** Work orders for the given assets updated since `since` (or, with `statuses`, in those statuses), all pages. */
+  async workOrders(assetIds: number[], since: Date | null, statuses?: string[]): Promise<MxWorkOrder[]> {
     if (!assetIds.length) return [];
     const out: MxWorkOrder[] = [];
+    const filter = [
+      since ? `updatedAt[gte]=${encodeURIComponent(since.toISOString())}` : "",
+      ...(statuses ?? []).map((s) => `statuses=${encodeURIComponent(s)}`),
+    ].filter(Boolean).join("&");
     for (let i = 0; i < assetIds.length; i += 40) {
       const ids = assetIds.slice(i, i + 40).map((a) => `assets=${a}`).join("&");
       let cursor: string | null = null;
       for (let page = 0; page < 50; page++) {
         const r: { workOrders: MxWorkOrder[]; nextCursor?: string | null } =
-          await this.req(`/workorders?limit=200&${ids}&updatedAt[gte]=${encodeURIComponent(since.toISOString())}${cursor ? `&cursor=${cursor}` : ""}`);
+          await this.req(`/workorders?limit=200&${ids}${filter ? `&${filter}` : ""}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
         out.push(...(r.workOrders ?? []));
         cursor = r.nextCursor ?? null;
         if (!cursor) break;
       }
     }
     return out;
+  }
+
+  /** One work order with its procedure answers, parts and asset. */
+  async workOrder(id: number): Promise<MxWorkOrderFull> {
+    const r = await this.req<{ workOrder: MxWorkOrderFull }>(`/workorders/${id}?expand=parts&expand=asset&expand=location`);
+    return r.workOrder;
+  }
+
+  async comments(id: number): Promise<{ content?: string; createdAt: string; authorId?: number; author?: { id: number } }[]> {
+    const r = await this.req<{ comments: { content?: string; createdAt: string; authorId?: number; author?: { id: number } }[] }>(`/workorders/${id}/comments`);
+    return r.comments ?? [];
+  }
+
+  /** Every user's name by ID (cached for 10 minutes per server instance). */
+  async userNames(): Promise<Map<number, string>> {
+    if (userCache && userCache.at > Date.now() - 600_000) return userCache.names;
+    const names = new Map<number, string>();
+    let cursor: string | null = null;
+    for (let page = 0; page < 20; page++) {
+      const r: { users: { id: number; firstName?: string; lastName?: string }[]; nextCursor?: string | null } =
+        await this.req(`/users?limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+      for (const u of r.users ?? []) names.set(u.id, [u.firstName, u.lastName].filter(Boolean).join(" ").trim() || `User ${u.id}`);
+      cursor = r.nextCursor ?? null;
+      if (!cursor) break;
+    }
+    userCache = { at: Date.now(), names };
+    return names;
   }
 
   async lastReading(meterId: number): Promise<MxMeterReading | null> {

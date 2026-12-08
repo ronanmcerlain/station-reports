@@ -1,7 +1,10 @@
 import { supabaseAdmin } from "../../../src/supabase/admin";
 import { maintainxFromEnv, type MxMeterReading } from "../../../src/maintainx/client";
 import { latestHours } from "../../../src/maintainx/hours";
+import { Suspense } from "react";
+import { workOrderList, type WoListItem } from "../../../src/maintainx/detail";
 import { MaintainxTable, SendNow, type MxRow } from "./table";
+import { WorkOrders } from "./work-orders";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -48,6 +51,26 @@ export default async function Maintainx() {
         </div>
         <MaintainxTable rows={rows} />
       </section>
+      <section className="card">
+        <h2>Work orders &amp; service reports</h2>
+        <Suspense fallback={<span className="muted">Loading work orders from MaintainX…</span>}>
+          <RecentWorkOrders gens={(gens ?? []).map((g) => ({ assetId: g.maintainx_asset_id as number | null, label: g.label as string, asset: g.asset as string, station: (g.stations as unknown as { name: string } | null)?.name ?? "" }))} />
+        </Suspense>
+      </section>
     </>
   );
+}
+
+async function RecentWorkOrders({ gens }: { gens: { assetId: number | null; label: string; asset: string; station: string }[] }) {
+  const genByAsset = new Map<number, { gen: string; station: string }>();
+  for (const g of gens) if (g.assetId) genByAsset.set(Number(g.assetId), { gen: `${g.label} (${g.asset})`, station: g.station });
+  let items: WoListItem[] = [], error: string | null = null;
+  try {
+    const mx = maintainxFromEnv();
+    const ids = [...genByAsset.keys()];
+    const since = new Date(Date.now() - 30 * 86_400_000);
+    const [recent, open] = await Promise.all([mx.workOrders(ids, since), mx.workOrders(ids, null, ["OPEN", "IN_PROGRESS", "ON_HOLD"])]);
+    items = workOrderList([...recent, ...open], genByAsset);
+  } catch (e) { error = (e as Error).message; }
+  return <WorkOrders items={items} error={error} />;
 }

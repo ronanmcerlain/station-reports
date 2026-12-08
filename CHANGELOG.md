@@ -3,6 +3,12 @@
 The version shows in the site footer (from `package.json`), e.g. 1.6 or 1.6.2. Bump the minor number for each release of new
 features (1.4 → 1.5) and the patch number for fixes only (1.6 → 1.6.1).
 
+## 2.1 — 8 December 2026
+- Admin → MaintainX: work orders and service reports for linked generators (updated in the last 30 days, plus all open),
+  filter by station, status and text; click a row to see the full service report (procedure answers grouped by heading,
+  photos, parts used, technician, comments) with a link to open it in MaintainX
+- Flags procedure meter fields linked to the wrong kind of meter (e.g. a Kilowatt reading writing to an Hours meter)
+
 ## 2.0 — 8 December 2026
 - MaintainX (REST API): generators linked to MaintainX assets and hours meters (57 assets and 43 meters matched by GE number)
 - Monthly report section 06 pre-filled from MaintainX work orders completed in the month

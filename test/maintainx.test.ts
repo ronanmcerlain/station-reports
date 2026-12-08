@@ -46,3 +46,62 @@ describe("MaintainX", () => {
     expect(() => new MaintainxClient("")).toThrow(/MAINTAINX_API_KEY/);
   });
 });
+
+import { meterMismatch, procedureSections, toDetail, workOrderList } from "../src/maintainx/detail.ts";
+import type { MxField } from "../src/maintainx/client.ts";
+
+describe("MaintainX work order detail", () => {
+  const f = (o: Partial<MxField>): MxField => ({ id: 0, parentId: null, type: "TEXT", label: "", value: null, ...o });
+  const fields: MxField[] = [
+    f({ id: 1, type: "HEADING", label: " Starting System" }),
+    f({ id: 2, parentId: 1, type: "INSPECTION_CHECK", label: "Inspect Batteries. Pass", value: { text: "PASS", attachments: [{ id: 9, fileName: "photo.jpeg", url: "https://x/p.jpg", mimeType: "image/jpeg" }] } }),
+    f({ id: 3, parentId: 1, type: "YES_NO_NA", label: "Not answered", value: { text: "" } }),
+    f({ id: 4, type: "HEADING", label: "Empty heading" }),
+    f({ id: 5, type: "TEXT", label: "Hour Meter Reading", value: { text: "1922" } }),
+    f({ id: 6, type: "METER", label: "Kilowatt Meter Reading", value: { text: "331769" }, meter: { id: 829970, name: "GE134", unit: "Hours" } }),
+    f({ id: 7, type: "CHECKLIST", label: "As Found Engine Load", value: { text: "[\"Between 30% - 70%\"]" } }),
+    f({ id: 8, type: "UNSUPPORTED", label: "" }),
+    f({ id: 9, type: "SIGNATURE", label: "Technicians Signature ", value: { attachments: [{ id: 10, fileName: "sig.png", url: "https://x/s.png", mimeType: "image/png" }] } }),
+  ];
+
+  it("groups answers under headings, drops blanks and flags a kWh field writing to an hours meter", () => {
+    const s = procedureSections(fields);
+    expect(s.map((x) => x.heading)).toEqual(["Starting System", null]);
+    expect(s[0].answers).toHaveLength(1);
+    expect(s[0].answers[0].photos[0]).toMatchObject({ url: "https://x/p.jpg", isImage: true });
+    const top = s[1].answers;
+    expect(top.map((a) => a.answer)).toEqual(["1922", "331769", "Between 30% - 70%", "Signed"]);
+    expect(top[1].meter).toBe("GE134 (Hours)");
+    expect(top[1].meterWarning).toMatch(/Hours meter/);
+    expect(top[0].meterWarning).toBeFalsy();
+  });
+
+  it("only warns when label and meter unit disagree", () => {
+    expect(meterMismatch("Hour Meter Reading", "Hours")).toBeNull();
+    expect(meterMismatch("Hour Meter Reading", "kWh")).toMatch(/kWh meter/);
+    expect(meterMismatch("Kilowatt Meter Reading", "kWh")).toBeNull();
+  });
+
+  it("builds the detail with names, parts and comments", () => {
+    const d = toDetail({ id: 5, sequentialId: 8675, assetId: 10, title: "350hr Service", status: "DONE", type: "PREVENTIVE", createdAt: "2026-12-04T07:36:45Z",
+      completedAt: "2026-12-04T08:10:21Z", completerId: 1, assigneeIds: [1, 2], procedure: { title: "Himoinsa 350 hr", fields },
+      parts: [{ id: 1, name: "Oil Filter - Scania", quantityUsed: 1 }], asset: { id: 10, name: "GE134 Himoinsa 500kVa" } },
+      new Map([[1, "Michael Lawrence"]]), [{ content: " Topped up coolant ", createdAt: "2026-12-04T08:00:00Z", authorId: 1 }, { content: "", createdAt: "x" }]);
+    expect(d.url).toBe("https://app.getmaintainx.com/workorders/5");
+    expect(d.completedBy).toBe("Michael Lawrence");
+    expect(d.assignees).toEqual(["Michael Lawrence", "User 2"]);
+    expect(d.parts).toEqual([{ name: "Oil Filter - Scania", qty: 1 }]);
+    expect(d.comments).toEqual([{ by: "Michael Lawrence", at: "2026-12-04T08:00:00Z", text: "Topped up coolant" }]);
+  });
+
+  it("merges recent and open lists without duplicates, newest first", () => {
+    const l = workOrderList([
+      wo({ id: 1, assetId: 10, completedAt: "2026-12-01T00:00:00Z" }),
+      wo({ id: 2, assetId: 99, status: "OPEN", updatedAt: "2026-12-05T00:00:00Z" }),
+      wo({ id: 1, assetId: 10, completedAt: "2026-12-01T00:00:00Z" }),
+    ], new Map([[10, { gen: "G1 (GE134)", station: "Box Cut" }]]));
+    expect(l.map((x) => x.id)).toEqual([2, 1]);
+    expect(l[1]).toMatchObject({ gen: "G1 (GE134)", station: "Box Cut" });
+    expect(l[0].station).toBe("");
+  });
+});
