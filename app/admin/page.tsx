@@ -10,6 +10,7 @@ export default async function AdminHome() {
     { href: "/admin/import", title: "Monthly import check", text: "Pull a month from ComAp and compare the figures with an issued report." },
     { href: "/admin/stations", title: "Stations", text: "Add and edit stations, clients, EN numbers and the ComAp units for each generator." },
     { href: "/admin/fuel-curves", title: "Fuel curves", text: "Fuel curves from spec sheets, and which generators estimate fuel from load instead of ECU fuel used." },
+    { href: "/admin/maintainx", title: "MaintainX", text: "Link generators to MaintainX assets and hour meters; work orders feed the monthly report; daily engine-hours sync." },
     { href: "/admin/users", title: "Users", text: "Invite Silverstone staff and client users, and remove access." },
     { href: "/admin/comap", title: "ComAp connection test", text: "Check the WebSupervisor connection and list each controller's signals." },
   ];

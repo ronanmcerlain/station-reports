@@ -3,6 +3,13 @@
 The version shows in the site footer (from `package.json`), e.g. 1.6 or 1.6.2. Bump the minor number for each release of new
 features (1.4 → 1.5) and the patch number for fixes only (1.6 → 1.6.1).
 
+## 2.0 — 8 December 2026
+- MaintainX (REST API): generators linked to MaintainX assets and hours meters (57 assets and 43 meters matched by GE number)
+- Monthly report section 06 pre-filled from MaintainX work orders completed in the month
+  (preventive → Scheduled maintenance; reactive/other → Unplanned maintenance & faults); editor button to refresh
+- Admin → MaintainX: edit links, compare MaintainX hours with ComAp, turn hours sync on per set, send now
+- Daily 00:20 AWST engine-hours sync to MaintainX for sets with sync on (never lower than MaintainX's last reading)
+
 ## 1.9.4 — 7 December 2026
 - Users: people active in the last 5 minutes show their name in green with an Online tag; "Last active" column
 

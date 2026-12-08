@@ -30,6 +30,7 @@ Monthly power station reporting portal for Silverstone Energy. Data comes from C
    | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (Sensitive) |
    | `SILVERSTONE_ADMIN_EMAILS` | Comma-separated emails that become Silverstone admins on first sign-in |
    | `SITE_URL` | Public address: `https://silverstone-reports.vercel.app` |
+   | `MAINTAINX_API_KEY` | MaintainX REST API key (Sensitive) |
 
 3. Redeploy, sign in at `https://silverstone-reports.vercel.app/login` with an address in `SILVERSTONE_ADMIN_EMAILS`, open `/admin/comap` and click **Run connection test**.
 4. Click **Download results (JSON)** and send the file back. It lists unit names and signal names only, never credentials.

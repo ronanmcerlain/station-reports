@@ -4,6 +4,20 @@ import { currentUser } from "../../../src/supabase/server";
 import { supabaseAdmin } from "../../../src/supabase/admin";
 import { buildMonthTelemetry } from "../../../src/report/build";
 import { draftContent, type ReportContent } from "../../../src/report/content";
+import { completedInPeriod, maintainxFromEnv } from "../../../src/maintainx/client";
+import { applyWorkOrders, workOrderSection } from "../../../src/maintainx/report";
+import { perthMonth } from "../../../src/report/calc";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+/** Section 06 text from the station's MaintainX work orders completed in the month. */
+async function stationWorkOrders(admin: SupabaseClient, stationId: string, year: number, month: number) {
+  const { data: gens } = await admin.from("generators").select("label, asset, maintainx_asset_id").eq("station_id", stationId).eq("active", true).not("maintainx_asset_id", "is", null);
+  const byAsset = new Map((gens ?? []).map((g) => [Number(g.maintainx_asset_id), `${g.label} (${g.asset})`]));
+  if (!byAsset.size) return null;
+  const { start, end } = perthMonth(year, month);
+  const wos = await maintainxFromEnv().workOrders([...byAsset.keys()], start);
+  return workOrderSection(completedInPeriod(wos, start, end), byAsset);
+}
 
 async function requireSS() {
   const { user, profile } = await currentUser();
@@ -31,6 +45,9 @@ export async function generateReport(stationId: string, year: number, month: num
         admin.from("stations").select("intro").eq("id", stationId).single(),
       ]);
       content = draftContent(t, st?.intro ?? null, (prev?.content as ReportContent) ?? null);
+      // Pre-fill maintenance from MaintainX; carry on without it if MaintainX isn't reachable.
+      try { const s = await stationWorkOrders(admin, stationId, year, month); if (s) content.omhse = applyWorkOrders(content.omhse, s); }
+      catch (e) { console.error("[maintainx] work orders:", (e as Error).message); }
     }
     const { data, error } = await admin.from("reports").upsert(
       { station_id: stationId, year, month, telemetry: t, content, imported_at: new Date().toISOString(), status: existing?.status ?? "draft" },
@@ -73,4 +90,19 @@ export async function setPublished(id: string, publish: boolean): Promise<{ ok?:
   revalidatePath(`/admin/reports/${id}`);
   revalidatePath("/admin/reports");
   return { ok: publish ? "Published: the client can now see this report." : "Unpublished: hidden from the client." };
+}
+
+/** Work orders completed in the report's month, as section 06 rows (the editor applies them). */
+export async function maintainxWorkOrders(id: string): Promise<{ scheduled?: { status: string; detail: string } | null; unplanned?: { status: string; detail: string } | null; count?: number; error?: string }> {
+  await requireSS();
+  const admin = supabaseAdmin();
+  const { data: r } = await admin.from("reports").select("station_id, year, month").eq("id", id).single();
+  if (!r) return { error: "Report not found." };
+  try {
+    const s = await stationWorkOrders(admin, r.station_id, r.year, r.month);
+    if (!s) return { error: "None of this station's generators are linked to MaintainX assets (Admin → MaintainX)." };
+    return s;
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
 }

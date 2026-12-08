@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { ReportContent } from "../../../../src/report/content";
-import { saveContent, setActionsApproved, setPublished } from "../actions";
+import { maintainxWorkOrders, saveContent, setActionsApproved, setPublished } from "../actions";
 
 const n = (v: number | null | undefined, d = 0) => (v == null || !Number.isFinite(v) ? "–" : v.toLocaleString("en-AU", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const area = { font: "inherit", padding: 8, border: "1px solid var(--line)", borderRadius: 4, background: "var(--surface)", color: "var(--text)", width: "100%" } as const;
@@ -93,7 +93,18 @@ export function ReportEditor({ id, initial, status, actionsApproved, keyFigures 
             </tr>
           ))}</tbody>
         </table></div>
-        <button type="button" className="ghost" onClick={() => upd({ omhse: [...c.omhse, { item: "", status: "", detail: "" }] })}>Add item</button>
+        <div className="row">
+          <button type="button" className="ghost" onClick={() => upd({ omhse: [...c.omhse, { item: "", status: "", detail: "" }] })}>Add item</button>
+          <button type="button" className="ghost" disabled={pending} onClick={() => start(async () => {
+            const r = await maintainxWorkOrders(id);
+            if (r.error) { setMsg({ error: r.error }); return; }
+            if (!r.count) { setMsg({ ok: "No MaintainX work orders were completed for this station in the month." }); return; }
+            upd({ omhse: c.omhse.map((row) =>
+              /^scheduled maintenance/i.test(row.item) && r.scheduled ? { ...row, ...r.scheduled }
+              : /^unplanned maintenance/i.test(row.item) && r.unplanned ? { ...row, ...r.unplanned } : row) });
+            setMsg({ ok: `Inserted ${r.count} completed work order(s) from MaintainX. Check the wording, then save.` });
+          })}>Insert MaintainX work orders</button>
+        </div>
       </section>
 
       <section className="card">
