@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import { supabaseAdmin } from "../../src/supabase/admin";
 import { loadHealth } from "../../src/report/health";
 
+// Admin pages always render on request, so the health banner is current (never baked in at build time).
+export const dynamic = "force-dynamic";
+
 /** Every admin page starts with a warning when data collection or the MaintainX sync isn't working. */
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
