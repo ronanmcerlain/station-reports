@@ -29,7 +29,7 @@ export async function sendHoursNow(): Promise<{ ok?: string; error?: string }> {
   try {
     const admin = supabaseAdmin();
     const r = await syncHours(admin, maintainxFromEnv());
-    await admin.from("maintainx_syncs").insert({ sent: r.sent, skipped: r.skipped });
+    await admin.from("maintainx_syncs").insert({ sent: r.sent, skipped: r.skipped, finished_at: new Date().toISOString() });
     revalidatePath("/admin/maintainx");
     return { ok: `Sent ${r.sent} reading(s) for ${r.considered} set(s) with sync on${r.skipped.length ? `; ${r.skipped.length} skipped` : ""}.` };
   } catch (e) {

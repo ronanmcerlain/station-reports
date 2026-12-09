@@ -9,7 +9,8 @@ export default async function Portal() {
   const [{ data: client }, { data: stations }, { data: reports }] = await Promise.all([
     profile?.client_id ? sb.from("clients").select("name").eq("id", profile.client_id).maybeSingle() : Promise.resolve({ data: null }),
     sb.from("stations").select("id, key, name, doc_prefix").order("name"),
-    sb.from("reports").select("id, station_id, year, month, rev, published_at").eq("status", "published").order("year", { ascending: false }).order("month", { ascending: false }),
+    // Clients read published reports through client_reports (migration 0015); Silverstone reads the table.
+    sb.from(profile?.role === "silverstone" ? "reports" : "client_reports").select("id, station_id, year, month, rev, published_at").eq("status", "published").order("year", { ascending: false }).order("month", { ascending: false }),
   ]);
   return (
     <>

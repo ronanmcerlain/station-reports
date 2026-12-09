@@ -12,6 +12,10 @@
  *     headers: Comap-Key, Authorization: Bearer <access_token>
  */
 
+/** Longest wait for one ComAp request, and longest pause between retries. */
+const REQUEST_TIMEOUT_MS = 20_000;
+const MAX_RETRY_WAIT_MS = 30_000;
+
 export interface ComapConfig {
   /** Subscription key from the WebSupervisor developer portal profile. */
   comapKey: string;
@@ -105,6 +109,7 @@ export class ComapClient {
       method: "POST",
       headers: { "Content-Type": "application/json", "Comap-Key": this.cfg.comapKey },
       body: JSON.stringify({ clientId: this.cfg.clientId, secret: this.cfg.secret }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!res.ok) {
       throw new ComapError(
@@ -128,9 +133,17 @@ export class ComapClient {
     let refreshed = false;
     for (let attempt = 0; attempt < 5; attempt++) {
       const token = await this.getToken();
-      const res = await this.fetchImpl(url, {
-        headers: { "Comap-Key": this.cfg.comapKey, Authorization: `Bearer ${token}`, Accept: "application/json" },
-      });
+      let res: Response;
+      try {
+        res = await this.fetchImpl(url, {
+          headers: { "Comap-Key": this.cfg.comapKey, Authorization: `Bearer ${token}`, Accept: "application/json" },
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+      } catch (e) {
+        // Timed out or the connection dropped: back off and try again like a 5xx.
+        if (attempt < 4) { await this.sleep(1000 * 2 ** attempt); continue; }
+        throw new ComapError(`ComAp GET ${url.pathname} didn't answer (${(e as Error).name === "TimeoutError" ? `no reply in ${REQUEST_TIMEOUT_MS / 1000} s` : (e as Error).message})`);
+      }
       if (res.ok) return (await res.json()) as T;
       if (res.status === 401 && !refreshed) {
         refreshed = true;
@@ -139,7 +152,8 @@ export class ComapClient {
       }
       if (res.status === 429 || res.status >= 500) {
         const retryAfter = Number(res.headers.get("retry-after"));
-        await this.sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt);
+        // Obey Retry-After, but never wait more than 30 s: a run has a fixed time budget.
+        await this.sleep(Math.min(MAX_RETRY_WAIT_MS, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt));
         continue;
       }
       throw new ComapError(`ComAp GET ${url.pathname} failed (${res.status})`, res.status, await safeText(res));

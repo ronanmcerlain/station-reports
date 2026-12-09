@@ -13,11 +13,15 @@ export async function GET(req: Request) {
   const { data: ok } = await admin.rpc("check_cron_secret", { s: token });
   if (!ok) return NextResponse.json({ error: "Not allowed." }, { status: 401 });
   after(async () => {
+    // Logged at the start, so a run that's stopped part-way still shows (the watchdog marks it timed out).
+    const { data: row } = await admin.from("maintainx_syncs").insert({ sent: 0 }).select("id").single();
+    const finish = (patch: Record<string, unknown>) =>
+      row ? admin.from("maintainx_syncs").update({ ...patch, finished_at: new Date().toISOString() }).eq("id", row.id) : null;
     try {
       const r = await syncHours(admin, maintainxFromEnv());
-      await admin.from("maintainx_syncs").insert({ sent: r.sent, skipped: r.skipped });
+      await finish({ sent: r.sent, skipped: r.skipped });
     } catch (e) {
-      await admin.from("maintainx_syncs").insert({ sent: 0, error: (e as Error).message });
+      await finish({ error: (e as Error).message });
     }
   });
   return NextResponse.json({ ok: true }, { status: 202 });

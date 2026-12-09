@@ -90,6 +90,14 @@ export default async function StationDashboard({ params }: { params: Promise<{ k
   const [y, m] = firstThis.split("-").map(Number);
   const clientName = (st.clients as unknown as { name: string } | null)?.name;
 
+  // Data normally arrives every 15 minutes; say so plainly when it hasn't for over an hour.
+  const staleMs = asOf > 0 ? Date.now() - asOf : 0;
+  const stale = staleMs > 3_600_000 && (
+    <section role="status" className="card" style={{ borderColor: "var(--amber)", background: "var(--amber-bg)" }}>
+      <p style={{ margin: 0 }}><strong>Figures are not up to date.</strong> The latest data is from {new Date(asOf).toLocaleString("en-AU", { timeZone: "Australia/Perth", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} AWST, {staleMs < 48 * 3_600_000 ? `${Math.round(staleMs / 3_600_000)} hours` : `${Math.round(staleMs / 86_400_000)} days`} ago. Updates resume automatically once the site and ComAp are back in contact.</p>
+    </section>
+  );
+
   const header = (
     <div className="row" style={{ justifyContent: "space-between", alignItems: "end" }}>
       <div>
@@ -109,7 +117,7 @@ export default async function StationDashboard({ params }: { params: Promise<{ k
   );
 
   if (elapsedMin === 0) {
-    return (<>{header}<LiveStatus stationKey={st.key} /><section className="card"><p style={{ margin: 0 }}>No data stored for this month yet. Figures appear within 15 minutes of the first update{isSS ? ", or click Refresh now" : ""}.</p></section></>);
+    return (<>{header}{stale}<LiveStatus stationKey={st.key} /><section className="card"><p style={{ margin: 0 }}>No data stored for this month yet. Figures appear within 15 minutes of the first update{isSS ? ", or click Refresh now" : ""}.</p></section></>);
   }
 
   const dayCount = Math.ceil(elapsedMin / 1440);
@@ -125,6 +133,7 @@ export default async function StationDashboard({ params }: { params: Promise<{ k
   return (
     <>
       {header}
+      {stale}
       <LiveStatus stationKey={st.key} />
 
       <section className="card">

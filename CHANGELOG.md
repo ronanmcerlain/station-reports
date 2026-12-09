@@ -3,6 +3,21 @@
 The version shows in the site footer (from `package.json`), e.g. 1.6 or 1.6.2. Bump the minor number for each release of new
 features (1.4 → 1.5) and the patch number for fixes only (1.6 → 1.6.1).
 
+## 2.3 — 9 December 2026
+Monitoring and refresh:
+- Warning banner on every admin page when data refreshes are failing or stopped, the MaintainX sync fails or is
+  late, or a station has sent no data for 3 hours; /api/health (200 ok / 503 problem) for an uptime monitor
+- Clients see a notice on the month-to-date page when its data is more than an hour old
+- Watchdog (every 5 min) marks refresh and MaintainX runs that Vercel stopped part-way as timed out
+- Only one refresh at a time (scheduled and manual share a lease); a day is never replaced by an older fetch
+- ComAp: 20 s timeout per request, retry waits capped at 30 s, a run stops starting new days after 200 s and gives
+  up after 6 failures in a row (an outage no longer burns every run's full time limit)
+- Refused cron calls are no longer logged; logs older than 60 days (refresh), 180 days (MaintainX) and 14 days
+  (scheduler) are purged daily
+Section 07:
+- Clients read reports through a database view that leaves out actions and recommendations until Silverstone
+  approves them (previously hidden on the page but still sent)
+
 ## 2.2 — 9 December 2026
 Report accuracy (from the code review):
 - Counter totals add up each hourly step instead of end minus start: a counter that goes backwards (controller

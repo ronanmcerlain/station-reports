@@ -11,12 +11,15 @@ export const dynamic = "force-dynamic";
 export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { sb, profile } = await currentUser();
-  // Row-level security: clients only get published reports for their own company.
-  const { data: r } = await sb.from("reports").select("id, status, telemetry, content, actions_approved, stations(key, name)").eq("id", id).maybeSingle();
-  if (!r?.telemetry) notFound();
-  const t = r.telemetry as ReportTelemetry, c = r.content as ReportContent;
   const isSS = profile?.role === "silverstone";
-  const st = r.stations as unknown as { key: string; name: string };
+  // Clients read through client_reports (migration 0015): only their company's published reports, and section 07
+  // (actions and recommendations) left out of the data until Silverstone approves it.
+  const { data: r } = await sb.from(isSS ? "reports" : "client_reports").select("id, station_id, status, telemetry, content, actions_approved").eq("id", id).maybeSingle();
+  if (!r?.telemetry) notFound();
+  const { data: st } = await sb.from("stations").select("key, name").eq("id", r.station_id).maybeSingle();
+  if (!st) notFound();
+  const t = r.telemetry as ReportTelemetry;
+  const c = { ...(r.content as ReportContent), actions: (r.content as ReportContent).actions ?? [], recs: (r.content as ReportContent).recs ?? [] };
   return (
     <>
       <div className="rtoolbar">

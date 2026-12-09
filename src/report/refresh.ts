@@ -25,9 +25,15 @@ export async function loadStations(sb: SupabaseClient, key?: string): Promise<Db
  * station back-fills over a few runs.
  */
 export async function refreshStations(
-  admin: SupabaseClient, client: ComapClient, opts: { key?: string; maxDays?: number; now?: number } = {},
+  admin: SupabaseClient, client: ComapClient, opts: { key?: string; maxDays?: number; now?: number; budgetMs?: number } = {},
 ): Promise<{ station: string; fetched: string[]; pending: number; errors: string[] }[]> {
   const now = opts.now ?? Date.now();
+  const started = Date.now();
+  // Stop starting new days once the budget is spent (Vercel stops the function at 300 s), and give up early
+  // when ComAp is clearly down rather than retrying every day in the queue.
+  const budgetMs = opts.budgetMs ?? 200_000;
+  let failuresInARow = 0;
+  const outOfTime = () => Date.now() - started > budgetMs || failuresInARow >= 6;
   const today = perthDate(now);
   const firstThis = today.slice(0, 8) + "01";
   const firstPrev = perthDate(Date.parse(firstThis + "T00:00:00Z") - 86_400_000).slice(0, 8) + "01";
@@ -56,20 +62,23 @@ export async function refreshStations(
     for (const p of plans) if (p.todo[i] && queue.length < maxDays) queue.push({ p, day: p.todo[i] });
 
   const run = async ({ p, day }: (typeof queue)[number]) => {
+    if (outOfTime()) return;
     try {
       const gens = p.st.generators.map((g) => ({ label: g.label, unitName: g.comap_unit_name }));
       const r = await fetchStationDay(client, units, gens, day, now);
       if (r.missing.length) p.errors.push(`${day}: no ComAp unit named ${r.missing.join(", ")}`);
-      const { error } = await admin.from("station_days").upsert(
-        { station_id: p.st.id, day, gens: r.gens, complete: r.complete, as_of: r.as_of, fetched_at: new Date().toISOString() },
-        { onConflict: "station_id,day" });
+      // Saved only if no newer fetch of the same day landed meanwhile (a manual refresh running alongside).
+      const { error } = await admin.rpc("save_station_day", { p_station: p.st.id, p_day: day, p_gens: r.gens, p_complete: r.complete, p_as_of: r.as_of });
       if (error) p.errors.push(`${day}: ${error.message}`); else p.fetched.push(day);
+      failuresInARow = 0;
     } catch (e) {
       p.errors.push(`${day}: ${(e as Error).message}`);
+      failuresInARow++;
     }
   };
   for (let i = 0; i < queue.length; i += 3) await Promise.all(queue.slice(i, i + 3).map(run));
 
+  if (failuresInARow >= 6) plans[0]?.errors.push("stopped early: ComAp failed 6 times in a row");
   return plans.map((p) => ({ station: p.st.key, fetched: p.fetched, pending: p.todo.length - p.fetched.length, errors: p.errors }));
 }
 
