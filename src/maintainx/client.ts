@@ -39,7 +39,10 @@ export class MaintainxClient {
         headers: { Authorization: `Bearer ${this.key}`, "Content-Type": "application/json", Accept: "application/json", ...(init.headers ?? {}) },
       });
       if (res.ok) return (await res.json()) as T;
-      if (res.status === 429 || res.status >= 500) { await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt)); continue; }
+      // Retry rate limits always; retry server errors only for reads. A POST that failed with 5xx may still have
+      // been saved, and sending it again would add a duplicate meter reading.
+      const write = (init.method ?? "GET") !== "GET";
+      if (res.status === 429 || (res.status >= 500 && !write)) { await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt)); continue; }
       const body = await res.text().catch(() => "");
       throw new MaintainxError(`MaintainX ${init.method ?? "GET"} ${path.split("?")[0]} failed (${res.status}) ${body.slice(0, 200)}`, res.status);
     }

@@ -39,7 +39,10 @@ export async function syncHours(admin: SupabaseClient, mx: MaintainxClient) {
   for (const g of todo) {
     const h = hours.get(g.id as string);
     if (!h) { skipped.push({ generator: g.id as string, reason: "no ComAp hours stored" }); continue; }
-    const last = await mx.lastReading(Number(g.maintainx_meter_id)).catch(() => null);
+    // Fail closed: if MaintainX's last reading can't be read, we can't prove the new one isn't lower, so skip.
+    let last: Awaited<ReturnType<MaintainxClient["lastReading"]>>;
+    try { last = await mx.lastReading(Number(g.maintainx_meter_id)); }
+    catch (e) { skipped.push({ generator: g.id as string, reason: `couldn't read MaintainX's last reading: ${(e as Error).message.slice(0, 120)}` }); continue; }
     if (last && last.value > h.value + 0.05) { skipped.push({ generator: g.id as string, reason: `MaintainX ${last.value} is above ComAp ${h.value}` }); continue; }
     if (last && Math.abs(last.value - h.value) < 0.05) continue; // unchanged
     readings.push({ meterId: Number(g.maintainx_meter_id), value: Math.round(h.value * 10) / 10, readingDate: h.at });

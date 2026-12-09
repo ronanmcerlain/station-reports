@@ -40,8 +40,12 @@ export async function refreshStations(
     const from = st.commissioned_on && st.commissioned_on > firstPrev ? st.commissioned_on : firstPrev;
     const wanted: string[] = [];
     for (let d = today; d >= from; d = addDays(d, -1)) wanted.push(d);
-    const { data: have } = await admin.from("station_days").select("day, complete").eq("station_id", st.id).gte("day", from);
-    const done = new Set((have ?? []).filter((r) => r.complete).map((r) => r.day as string));
+    const { data: have } = await admin.from("station_days").select("day, complete, fetched_at").eq("station_id", st.id).gte("day", from);
+    // Done: complete days, and earlier days with gaps fetched in the last 2 hours (they're retried for a week
+    // in case the site uploads late, but not every 15 minutes).
+    const yesterday = addDays(today, -1);
+    const done = new Set((have ?? []).filter((r) => r.complete
+      || ((r.day as string) < yesterday && r.fetched_at && now - Date.parse(r.fetched_at as string) < 2 * 3_600_000)).map((r) => r.day as string));
     return { st, todo: wanted.filter((d) => !done.has(d)), fetched: [] as string[], errors: [] as string[] };
   }));
 

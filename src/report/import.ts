@@ -54,6 +54,6 @@ export async function importMonth(client: ComapClient, st: StationConfig, year: 
   return {
     station: st.key, year, month, generated: new Date().toISOString(), warnings,
     gens: ok.map((x) => ({ ...x.result, ...x.meta })),
-    fleet: ok.length ? fleetMonth(ok, hours, st.gens[0].kva * st.primeFactor) : null,
+    fleet: ok.length ? fleetMonth(ok, hours) : null,
   };
 }

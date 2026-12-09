@@ -129,6 +129,7 @@ export function ReportView({ t, c, showActions }: { t: ReportTelemetry; c: Repor
           </tbody>
         </table></div>
         {f.fuelEstimatedSets ? <p className="note">Estimated Value: no fuel metering on {g.filter((x) => x.fuelEstimated).map((x) => x.label).join(", ")}. Fuel is estimated from each minute&apos;s load using the manufacturer&apos;s fuel consumption at 25/50/75/100% PRP (SS-STD-SPEC-005), so efficiency and emissions for these sets are also estimated values.</p> : null}
+        {f.fuelMissingSets?.length ? <p className="note">No fuel figure was available for {f.fuelMissingSets.join(", ")}; fleet efficiency and emissions intensity cover the other sets only, and fuel and emissions totals exclude {f.fuelMissingSets.length > 1 ? "these sets" : "this set"}.</p> : null}
         {bm ? <p className="note">Benchmark: manufacturer efficiency at {S.benchmarkPointPct}% PRP{S.benchmarkSpec ? ` (${S.benchmarkSpec})` : ""}.</p> : null}
         <div className="charts"><div className="chart"><h4>Fuel efficiency by generator (kWh/L)</h4>
           <Bars cats={[...ids, "Fleet"]} dec={2} max={Math.max(5, (bm ?? 0) * 1.2)} series={[{ name: "kWh/L", vals: [...g.map((x) => x.kwhPerL), f.kwhPerL], color: "var(--blue)" }]} refs={bm ? [{ v: bm, color: "var(--grey)" }] : []} />

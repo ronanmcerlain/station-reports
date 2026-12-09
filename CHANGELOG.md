@@ -3,6 +3,25 @@
 The version shows in the site footer (from `package.json`), e.g. 1.6 or 1.6.2. Bump the minor number for each release of new
 features (1.4 → 1.5) and the patch number for fixes only (1.6 → 1.6.1).
 
+## 2.2 — 9 December 2026
+Report accuracy (from the code review):
+- Counter totals add up each hourly step instead of end minus start: a counter that goes backwards (controller
+  restart, reset or swap) no longer loses energy or goes negative; impossible steps (more than the set could do in
+  the time, allowing catch-up after ComAp logging stalls) are left out; a meter with mostly impossible steps is
+  treated as unreliable (fuel left blank rather than a made-up figure)
+- A missing first or last day, or a set added part-way, no longer zeroes the month: stretches outside the counter
+  readings are filled from 1-minute telemetry (metered fuel in proportion); a stopped set with no counter changes reads 0
+- Estimated fuel is scaled up for telemetry gaps
+- Fleet efficiency and emissions intensity cover only sets with fuel figures; sets without are named on the report
+- Fleet % of prime weighted by each set's rating; site minimum, P95 and daily averages ignore minutes where a set has
+  no data (peak still uses every minute); minimum site load is the lowest steady 10-minute average
+- Fuel curves: duplicate load points merged, and a running set never burns less than 3% of the curve's top L/h
+- A day only counts as complete when every set has ≥95% of its minutes; days with gaps are retried (every 2 hours)
+  for a week, then reported as gaps. Review page shows a Data checks panel (gaps, counter issues, missing fuel)
+MaintainX:
+- Hours sync skips a set if MaintainX's last reading can't be read (never sends blind); meter readings aren't
+  re-posted after a server error, so no duplicates
+
 ## 2.1.1 — 8 December 2026
 - Work order view is now a brief description of the works: work description, checks passed/failed, readings,
   the technician's recommendations, parts and comments. No photos or full checklist (open it in MaintainX for those)

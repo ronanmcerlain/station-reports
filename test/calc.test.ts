@@ -59,7 +59,7 @@ describe("genMonth / fleetMonth", () => {
   });
 
   it("builds station figures, emissions and daily operation", () => {
-    const f = fleetMonth([gen], hours, 400);
+    const f = fleetMonth([gen], hours);
     expect(f.opHours).toBe(10);
     expect(f.avgSiteKw).toBe(120);
     expect(f.peakSiteKw).toBe(120);

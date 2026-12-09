@@ -55,5 +55,36 @@ export async function fetchStationDay(
     };
     out[g.label] = { kw, kwh: hourly(SIGNALS.energyKwh), fuel: hourly(SIGNALS.fuelL), hours: hourly(SIGNALS.runHours) };
   }));
-  return { gens: out, complete: now >= end + 30 * MIN, as_of: new Date(upto).toISOString(), missing };
+  return { gens: out, complete: dayComplete(out, gens.map((g) => g.label), missing.length, end, now), as_of: new Date(upto).toISOString(), missing };
+}
+
+/** Share of a day's minutes with a kW value, 0–1. */
+export function coverage(kw: (number | null)[] | undefined, expected = 1440): number {
+  if (!kw?.length || expected <= 0) return 0;
+  let c = 0; for (const v of kw) if (v != null) c++;
+  return Math.min(1, c / expected);
+}
+
+/** Minimum share of a day's minutes each generator needs before the day stops being re-fetched. */
+export const COMPLETE_COVERAGE = 0.95;
+/** After this long, a day is kept as it is even with gaps (ComAp won't have more), and reported as a gap. */
+export const GIVE_UP_MS = 7 * DAY_MS;
+
+/**
+ * A finished day is complete once every generator has a ComAp unit and at least 95% of its minutes. Days with gaps
+ * are re-fetched on later runs (site links often upload late) until a week has passed, then kept as they are.
+ */
+export function dayComplete(gens: Record<string, DayGen>, labels: string[], missingUnits: number, dayEnd: number, now: number): boolean {
+  if (now < dayEnd + 30 * MIN) return false;
+  if (now >= dayEnd + GIVE_UP_MS) return true;
+  return missingUnits === 0 && labels.every((l) => coverage(gens[l]?.kw) >= COMPLETE_COVERAGE);
+}
+
+/** Generators below full coverage on a stored day, e.g. ["G2 0%", "G4 61%"]. Today's unfinished minutes aren't gaps. */
+export function dayGaps(d: { day: string; gens: Record<string, DayGen> }, labels: string[], now = Date.now()): string[] {
+  const start = perthDayStart(d.day);
+  const expected = Math.max(0, Math.min(1440, Math.floor((Math.min(now, start + DAY_MS) - start) / MIN)));
+  if (!expected) return [];
+  return labels.map((l) => ({ l, c: coverage(d.gens[l]?.kw?.slice(0, expected), expected) }))
+    .filter((x) => x.c < COMPLETE_COVERAGE).map((x) => `${x.l} ${Math.floor(x.c * 100)}%`);
 }

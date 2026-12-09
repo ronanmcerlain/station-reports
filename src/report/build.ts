@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { FleetResult, GenResult } from "./calc.ts";
-import { addDays, perthDayStart } from "./days.ts";
+import { addDays, dayGaps, perthDayStart } from "./days.ts";
 import { periodFromDays, type StationDay } from "./period.ts";
 import { loadCurves } from "./curves.ts";
 
@@ -10,7 +10,7 @@ export const MONTHS = ["January", "February", "March", "April", "May", "June", "
 export interface ReportGen extends GenResult { label: string; asset: string; model: string | null; engine: string | null; alternator: string | null; kva: number; role: string }
 export interface ReportTelemetry {
   station: { key: string; name: string; client: string; site: string | null; docPrefix: string; primeFactor: number; benchmarkPointPct: number; benchmarkKwhPerL: number | null; benchmarkSpec: string | null };
-  period: { year: number; month: number; label: string; range: string; calHours: number; daysExpected: number; daysMissing: string[]; partFrom: string | null };
+  period: { year: number; month: number; label: string; range: string; calHours: number; daysExpected: number; daysMissing: string[]; partFrom: string | null; /** Days with telemetry gaps, e.g. "7 Nov: G1 0%, G2 0%". */ gaps?: string[] };
   docNo: string;
   gens: ReportGen[];
   fleet: FleetResult;
@@ -44,7 +44,10 @@ export async function buildMonthTelemetry(admin: SupabaseClient, stationId: stri
     const { data } = await admin.from("station_days").select("day, gens, complete, as_of").eq("station_id", stationId).gte("day", from).lte("day", to).order("day");
     const map = new Map(((data ?? []) as StationDay[]).map((d) => [d.day, d]));
     const days = Array.from({ length: n }, (_, i) => { const day = addDays(from, i); return map.get(day) ?? { day, gens: {}, complete: false, as_of: "" }; });
-    return { days, missing: days.filter((d) => !d.complete).map((d) => d.day) };
+    const labels = gens.map((g) => g.label);
+    const gaps = days.map((d) => ({ day: d.day, g: dayGaps(d, labels) })).filter((x) => x.g.length);
+    const missing = [...new Set([...days.filter((d) => !d.complete).map((d) => d.day), ...gaps.map((x) => x.day)])].sort();
+    return { days, missing, gaps: gaps.map((x) => `${Number(x.day.slice(8))} ${MONTHS[Number(x.day.slice(5, 7)) - 1].slice(0, 3)}: ${x.g.join(", ")}`) };
   };
 
   const cur = await load(startDay, nDays);
@@ -72,7 +75,7 @@ export async function buildMonthTelemetry(admin: SupabaseClient, stationId: stri
     },
     period: {
       year, month, label: `${MONTHS[month - 1]} ${year}`, range: `${fromDay}–${daysInMonth} ${MONTHS[month - 1]} ${year}`,
-      calHours: nDays * 24, daysExpected: nDays, daysMissing: cur.missing, partFrom,
+      calHours: nDays * 24, daysExpected: nDays, daysMissing: cur.missing, partFrom, gaps: cur.gaps,
     },
     docNo: `${st.doc_prefix}-RPT-EOM-${year}${pad(month)}`,
     gens: res.gens.map((g, i) => ({ ...g, label: gens[i].label, asset: gens[i].asset, model: gens[i].model, engine: gens[i].engine, alternator: gens[i].alternator, kva: Number(gens[i].kva), role: gens[i].role })),
