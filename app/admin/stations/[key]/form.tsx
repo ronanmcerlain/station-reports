@@ -1,6 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { parseCoords } from "../../../../src/map/points";
 import { ratingsFromComap, saveStation, type GenForm, type StationForm } from "../actions";
 
 const ROLES = ["Duty", "Standby", "Duty / standby", "Standby / duty"];
@@ -42,7 +43,14 @@ export function StationEditor({ initial, clients, units, usedBy, curves }: { ini
     });
   }
 
-  const field = (label: string, el: React.ReactNode, hint?: string) => (
+  /** Typing a pair like "-28.61, 118.84" into either box fills both. */
+  const coords = (v: string, k: "latitude" | "longitude") => {
+    const pair = /[,\s]/.test(v.trim()) ? parseCoords(v) : null;
+    if (pair) setF((x) => ({ ...x, latitude: String(pair.lat), longitude: String(pair.lng) }));
+    else set(k, v);
+  };
+
+  const field = (label: string, el: React.ReactNode, hint?: React.ReactNode) => (
     <div style={{ display: "grid", gap: 4, minWidth: 0 }}><label>{label}</label>{el}{hint && <span className="muted" style={{ fontSize: 12 }}>{hint}</span>}</div>
   );
 
@@ -59,6 +67,9 @@ export function StationEditor({ initial, clients, units, usedBy, curves }: { ini
           {field("Commissioned (first report date)", <input type="date" value={f.commissioned_on} onChange={(e) => set("commissioned_on", e.target.value)} />, "Leave blank if it ran all of last month.")}
           {field("Benchmark point (% PRP)", <input type="number" min={10} max={100} value={f.benchmark_point_pct} onChange={(e) => set("benchmark_point_pct", Number(e.target.value))} />)}
           {field("Benchmark efficiency (kWh/L)", <input type="number" step="0.01" value={f.benchmark_kwh_per_l ?? ""} onChange={(e) => set("benchmark_kwh_per_l", e.target.value ? Number(e.target.value) : null)} />)}
+          {field("GPS latitude", <input inputMode="decimal" value={f.latitude} onChange={(e) => coords(e.target.value, "latitude")} placeholder="e.g. -28.6111" />, "Decimal degrees. Paste “lat, long” from Google Maps here to fill both.")}
+          {field("GPS longitude", <input inputMode="decimal" value={f.longitude} onChange={(e) => coords(e.target.value, "longitude")} placeholder="e.g. 118.8403" />,
+            f.latitude && f.longitude ? <a href={`https://www.openstreetmap.org/?mlat=${encodeURIComponent(f.latitude)}&mlon=${encodeURIComponent(f.longitude)}#map=12/${encodeURIComponent(f.latitude)}/${encodeURIComponent(f.longitude)}`} target="_blank" rel="noreferrer">Check on a map ↗</a> : "Leave both blank if unknown.")}
           {field("Benchmark source", <input value={f.benchmark_spec} onChange={(e) => set("benchmark_spec", e.target.value)} placeholder="SS-STD-SPEC-005" />)}
         </div>
         {field("Introduction (report section 01)", <textarea rows={3} value={f.intro} onChange={(e) => set("intro", e.target.value)} style={{ font: "inherit", padding: 8, border: "1px solid var(--line)", borderRadius: 4, background: "var(--surface)", color: "var(--text)" }} />)}

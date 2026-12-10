@@ -3,6 +3,15 @@
 The version shows in the site footer (from `package.json`), e.g. 1.6 or 1.6.2. Bump the minor number for each release of new
 features (1.4 → 1.5) and the patch number for fixes only (1.6 → 1.6.1).
 
+## 2.4 — 10 December 2026
+Station map:
+- Map of stations on the admin home page (all stations) and the client portal (the client's own stations), with a
+  street / satellite switch. Pins are green (data in the last 45 min), amber (up to 3 h) or grey (none); clicking a pin
+  shows the site load, last data time and a link to the month-to-date page. Stations at the same site share a pin
+- GPS latitude / longitude on each station's admin page (paste "lat, long" from Google Maps to fill both)
+- Initial mine-level locations from public sources; Comet, Garden Well, Paste Plant, Rosemont, Mt Morgan Village and
+  Turnberry left blank (listed under the admin map)
+
 ## 2.3 — 9 December 2026
 Monitoring and refresh:
 - Warning banner on every admin page when data refreshes are failing or stopped, the MaintainX sync fails or is

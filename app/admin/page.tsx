@@ -1,10 +1,16 @@
 import Link from "next/link";
 import { supabaseAdmin } from "../../src/supabase/admin";
+import { loadMapData } from "../../src/map/points";
+import { StationMap } from "../../src/map/StationMap";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminHome() {
-  const { data: stations } = await supabaseAdmin().from("stations").select("key, name, active, clients(name)").order("name");
+  const admin = supabaseAdmin();
+  const [{ data: stations }, map] = await Promise.all([
+    admin.from("stations").select("key, name, active, clients(name)").order("name"),
+    loadMapData(admin),
+  ]);
   const items = [
     { href: "/admin/reports", title: "Monthly reports", text: "Create drafts, review and edit, approve Actions & Recommendations, and publish to clients." },
     { href: "/admin/import", title: "Monthly import check", text: "Pull a month from ComAp and compare the figures with an issued report." },
@@ -17,6 +23,11 @@ export default async function AdminHome() {
   return (
     <>
       <div><span className="eyebrow">Silverstone admin</span><h1>Power station reporting</h1></div>
+      <section className="card">
+        <h2>Station map</h2>
+        <StationMap points={map.points} />
+        {map.unplaced.length > 0 && <p className="muted" style={{ margin: 0, fontSize: 13 }}>No location yet: {map.unplaced.map((u, i) => <span key={u.key}>{i ? ", " : ""}<Link href={`/admin/stations/${u.key}`}>{u.name}</Link></span>)}. Add GPS coordinates on the station page.</p>}
+      </section>
       <section className="card">
         <h2>Stations · month to date</h2>
         <div className="row">{(stations ?? []).map((s) => <Link key={s.key} href={`/station/${s.key}`} className="chip info" style={{ fontSize: 13, padding: "6px 12px", textDecoration: "none" }}>{s.name} · {(s.clients as unknown as { name: string } | null)?.name}{s.active ? "" : " (draft)"}</Link>)}</div>

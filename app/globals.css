@@ -98,3 +98,13 @@ tr.tot td { font-weight: 700; border-top: 2px solid var(--grey50); }
   .charts { grid-template-columns: 1fr 1fr; }
   a { color: inherit; text-decoration: none; }
 }
+
+/* Station map (2.4). Popups keep a light card in dark mode so the map text stays readable. */
+.station-map { width: 100%; border-radius: 6px; border: 1px solid var(--line); z-index: 0; }
+.map-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.leaflet-popup-content .map-st { display: grid; gap: 3px; font: 13px/1.4 var(--f-body); color: #3D3D3D; }
+.leaflet-popup-content .map-st a { color: #003DA5; font-weight: 700; margin-top: 2px; }
+.leaflet-popup-content .map-muted { color: #6B6E70; font-size: 12px; }
+.leaflet-popup-content .map-hr { border: 0; border-top: 1px solid #DADCDE; margin: 8px 0; }
+@media print { .station-map { display: none; } }
+.station-map path.leaflet-interactive:focus { outline: none; }

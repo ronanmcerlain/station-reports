@@ -31,12 +31,13 @@ export default async function EditStation({ params }: { params: Promise<{ key: s
         id: st.id, key: st.key, name: st.name, client_id: st.client_id, site: st.site ?? "", doc_prefix: st.doc_prefix,
         benchmark_point_pct: Number(st.benchmark_point_pct), benchmark_kwh_per_l: st.benchmark_kwh_per_l == null ? null : Number(st.benchmark_kwh_per_l),
         benchmark_spec: st.benchmark_spec ?? "", commissioned_on: st.commissioned_on ?? "", intro: st.intro ?? "", active: st.active,
+        latitude: st.latitude == null ? "" : String(Number(st.latitude)), longitude: st.longitude == null ? "" : String(Number(st.longitude)),
         generators: ((st.generators ?? []) as Record<string, unknown>[]).sort((a, b) => Number(a.sort) - Number(b.sort)).map((g) => ({
           label: String(g.label), asset: String(g.asset ?? ""), comap_unit_name: String(g.comap_unit_name), kva: Number(g.kva), role: String(g.role),
           fuel_source: String(g.fuel_source ?? "meter"), fuel_curve: String(g.fuel_curve ?? ""), model: String(g.model ?? ""), engine: String(g.engine ?? ""), alternator: String(g.alternator ?? ""), active: Boolean(g.active),
         })),
       }
-    : { key: "", name: "", client_id: "", site: "", doc_prefix: "", benchmark_point_pct: 50, benchmark_kwh_per_l: null, benchmark_spec: "", commissioned_on: "", intro: "", active: false, generators: [] };
+    : { key: "", name: "", client_id: "", site: "", doc_prefix: "", benchmark_point_pct: 50, benchmark_kwh_per_l: null, benchmark_spec: "", commissioned_on: "", intro: "", active: false, latitude: "", longitude: "", generators: [] };
 
   return (
     <>

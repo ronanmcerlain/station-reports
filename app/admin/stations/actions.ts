@@ -8,6 +8,8 @@ export interface GenForm { label: string; asset: string; comap_unit_name: string
 export interface StationForm {
   id?: string; key: string; name: string; client_id: string; site: string; doc_prefix: string;
   benchmark_point_pct: number; benchmark_kwh_per_l: number | null; benchmark_spec: string; commissioned_on: string; intro: string; active: boolean;
+  /** Decimal degrees as typed; both blank = no location. */
+  latitude: string; longitude: string;
   generators: GenForm[];
 }
 
@@ -30,12 +32,18 @@ export async function saveStation(f: StationForm): Promise<{ ok?: string; error?
     if (g.fuel_source === "estimate" && !g.fuel_curve) return { error: `${g.label}: choose a fuel curve, or set Fuel to ECU.` };
   }
   if (f.active && !gens.some((g) => g.active)) return { error: "An active station needs at least one active generator." };
+  const latT = (f.latitude ?? "").trim(), lngT = (f.longitude ?? "").trim();
+  if (!latT !== !lngT) return { error: "GPS: enter both latitude and longitude, or leave both blank." };
+  const lat = latT ? Number(latT) : null, lng = lngT ? Number(lngT) : null;
+  if (lat != null && (!Number.isFinite(lat) || Math.abs(lat) > 90)) return { error: "GPS latitude must be a decimal number between -90 and 90 (Western Australia is about -20 to -35)." };
+  if (lng != null && (!Number.isFinite(lng) || Math.abs(lng) > 180)) return { error: "GPS longitude must be a decimal number between -180 and 180 (Western Australia is about 113 to 129)." };
 
   const admin = supabaseAdmin();
   const row = {
     key, name: f.name.trim(), client_id: f.client_id, site: f.site.trim() || null, doc_prefix: f.doc_prefix.trim(),
     benchmark_point_pct: Number(f.benchmark_point_pct) || 50, benchmark_kwh_per_l: f.benchmark_kwh_per_l ? Number(f.benchmark_kwh_per_l) : null,
     benchmark_spec: f.benchmark_spec.trim() || null, commissioned_on: f.commissioned_on || null, intro: f.intro.trim() || null, active: f.active,
+    latitude: lat, longitude: lng,
   };
   const { data: st, error } = f.id
     ? await admin.from("stations").update(row).eq("id", f.id).select("id").single()
