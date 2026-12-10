@@ -46,6 +46,12 @@ from (values
   ('main-pit',            -28.6111, 118.8403),  -- Youanmi (Wikipedia / Mindat)
   ('rox-camp',            -28.6111, 118.8403),
   ('united-north',        -28.6111, 118.8403),
-  ('st-ives',             -31.3206, 121.7403)   -- St Ives (Wikipedia)
+  ('st-ives',             -31.3206, 121.7403),  -- St Ives (Wikipedia)
+  ('mt-morgan',           -28.8072, 122.2022),  -- Mt Morgans, WA (Wikipedia)
+  ('rosemont',            -27.8456, 122.2780),  -- Rosemont (Mindat)
+  ('pp',                  -27.8456, 122.2780),  -- Paste plant at Rosemont (per Silverstone)
+  ('gw',                  -27.8975, 122.3622),  -- Duketon project centre, ~10 km SE of Rosemont = Garden Well (Wikipedia)
+  ('comet',               -29.9420, 121.1260),  -- Comet Vale townsite (Wikipedia)
+  ('turnberry',           -26.3330, 118.7870)   -- ~41 km NE of Meekatharra (estimated from distance)
 ) as v(key, lat, lng)
 where s.key = v.key and s.latitude is null;
