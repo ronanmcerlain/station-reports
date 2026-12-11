@@ -35,6 +35,37 @@ export function hourlyAcross(days: StationDay[], label: string, key: "kwh" | "fu
   return out;
 }
 
+/** Run-hours change below this between two readings means the set didn't run (about one minute). */
+const STOPPED_HOURS = 0.02;
+
+/**
+ * The days with each set's missing kW minutes set to 0 where its run-hours counter shows it was stopped: the
+ * readings either side of the stretch (from any day) are the same. A stopped set often sends nothing, so without
+ * this its silence reads as a data gap and drops those minutes from site load figures. Gaps where the counter
+ * moved, or with no reading on one side, stay missing.
+ */
+export function withStops(days: StationDay[], labels: string[]): StationDay[] {
+  const out = days.map((d) => ({ ...d, gens: { ...d.gens } }));
+  for (const label of labels) {
+    const hrs = hourlyAcross(days, label, "hours");
+    const kw: (number | null)[] = [];
+    for (const d of days) { const a = d.gens[label]?.kw ?? []; for (let i = 0; i < 1440; i++) kw.push(a[i] ?? null); }
+    let changed = false, p = -1;
+    for (let q = 0; q < hrs.length; q++) {
+      if (hrs[q] == null) continue;
+      if (p >= 0 && Math.abs((hrs[q] as number) - (hrs[p] as number)) < STOPPED_HOURS)
+        for (let m = p * 60; m < q * 60 && m < kw.length; m++) if (kw[m] == null) { kw[m] = 0; changed = true; }
+      p = q;
+    }
+    if (!changed) continue;
+    out.forEach((d, di) => {
+      const g = d.gens[label];
+      d.gens[label] = { kw: kw.slice(di * 1440, di * 1440 + 1440), kwh: g?.kwh ?? [], fuel: g?.fuel ?? [], hours: g?.hours ?? [] };
+    });
+  }
+  return out;
+}
+
 export interface CounterTotal {
   /** Sum of plausible increases between readings, or null with no two readings (or an unreliable counter). */
   total: number | null;
@@ -105,7 +136,8 @@ function telemetry(kw: (number | null)[], from: number, to: number) {
  * reading (a missing first or last day, a set added part-way, today's unfinished hour) is filled from the 1-minute
  * telemetry, with metered fuel scaled from the set's own litres per kWh. Such figures are flagged as not exact.
  */
-export function periodFromDays(days: StationDay[], gens: PeriodGen[], minutes: number, startMs: number): PeriodResult {
+export function periodFromDays(rawDays: StationDay[], gens: PeriodGen[], minutes: number, startMs: number): PeriodResult {
+  const days = withStops(rawDays, gens.map((g) => g.label));
   const hours = minutes / 60;
   const endIdx = Math.floor(minutes / 60);
   const perGen = gens.map((g) => {

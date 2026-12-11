@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { FleetResult, GenResult } from "./calc.ts";
 import { addDays, dayGaps, perthDayStart } from "./days.ts";
-import { periodFromDays, type StationDay } from "./period.ts";
+import { periodFromDays, withStops, type StationDay } from "./period.ts";
 import { loadCurves } from "./curves.ts";
 
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -45,9 +45,11 @@ export async function buildMonthTelemetry(admin: SupabaseClient, stationId: stri
     const map = new Map(((data ?? []) as StationDay[]).map((d) => [d.day, d]));
     const days = Array.from({ length: n }, (_, i) => { const day = addDays(from, i); return map.get(day) ?? { day, gens: {}, complete: false, as_of: "" }; });
     const labels = gens.map((g) => g.label);
-    const gaps = days.map((d) => ({ day: d.day, g: dayGaps(d, labels) })).filter((x) => x.g.length);
-    const missing = [...new Set([...days.filter((d) => !d.complete).map((d) => d.day), ...gaps.map((x) => x.day)])].sort();
-    return { days, missing, gaps: gaps.map((x) => `${Number(x.day.slice(8))} ${MONTHS[Number(x.day.slice(5, 7)) - 1].slice(0, 3)}: ${x.g.join(", ")}`) };
+    // A set that was stopped (run-hours counter unchanged) isn't a gap, even if it sent nothing.
+    const gaps = withStops(days, labels).map((d) => ({ day: d.day, g: dayGaps(d, labels) })).filter((x) => x.g.length);
+    const incomplete = days.filter((d) => !d.complete).map((d) => d.day);
+    const missing = [...new Set([...incomplete, ...gaps.map((x) => x.day)])].sort();
+    return { days, missing, incomplete, gaps: gaps.map((x) => `${Number(x.day.slice(8))} ${MONTHS[Number(x.day.slice(5, 7)) - 1].slice(0, 3)}: ${x.g.join(", ")}`) };
   };
 
   const cur = await load(startDay, nDays);
@@ -59,7 +61,8 @@ export async function buildMonthTelemetry(admin: SupabaseClient, stationId: stri
   let prior: ReportTelemetry["prior"] = null;
   if (!st.commissioned_on || st.commissioned_on <= `${py}-${pad(pm)}-01`) {
     const p = await load(`${py}-${pad(pm)}-01`, pDays);
-    if (!p.missing.length) prior = { label: `${MONTHS[pm - 1]} ${py}`, fleet: periodFromDays(p.days, pgens, pDays * 1440, perthDayStart(`${py}-${pad(pm)}-01`)).fleet };
+    // Every day fetched and finished; gaps are allowed (totals come from the counters either side).
+    if (!p.incomplete.length) prior = { label: `${MONTHS[pm - 1]} ${py}`, fleet: periodFromDays(p.days, pgens, pDays * 1440, perthDayStart(`${py}-${pad(pm)}-01`)).fleet };
   }
   if (!prior) {
     const { data: prev } = await admin.from("reports").select("telemetry").eq("station_id", stationId).eq("year", py).eq("month", pm).maybeSingle();

@@ -26,7 +26,10 @@ export async function GET(req: Request) {
       const { data: run } = await admin.from("refresh_runs").insert({ source: "schedule" }).select("id").single();
       let outcome = "ok", detail: unknown;
       try {
-        const results = await refreshStations(admin, clientFromEnv(), { maxDays: 40, budgetMs: 200_000 });
+        // ?from=YYYY-MM-DD back-fills from that date (at most 120 days back); normally last month and this month.
+        const from = new URL(req.url).searchParams.get("from") ?? undefined;
+        const ok120 = from && /^\d{4}-\d{2}-\d{2}$/.test(from) && Date.now() - Date.parse(from + "T00:00:00Z") < 120 * 86_400_000;
+        const results = await refreshStations(admin, clientFromEnv(), { maxDays: 40, budgetMs: 200_000, from: ok120 ? from : undefined });
         if (results.some((r) => r.errors.length)) outcome = results.every((r) => r.fetched.length === 0) ? "failed" : "partial";
         detail = results;
       } catch (e) {

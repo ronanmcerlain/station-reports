@@ -3,6 +3,14 @@
 The version shows in the site footer (from `package.json`), e.g. 1.6 or 1.6.2. Bump the minor number for each release of new
 features (1.4 → 1.5) and the patch number for fixes only (1.6 → 1.6.1).
 
+## 2.5 — 11 December 2026
+Checked against the manual November reports for Garden Well, Rosemont and the Paste Plant:
+- A set that was stopped and sent no data (run-hours counter the same either side) now counts as 0 kW instead of
+  a data gap, so site P95, minimum and averages use the whole month and Data checks no longer list stopped sets
+- Month on month uses last month's stored days when every day was fetched, even with small gaps
+- The refresh job can back-fill an earlier month (?from=YYYY-MM-DD, up to 120 days back), used for October 2026
+- Garden Well fuel now from the controller meters (matches the manual report: 293,467 L, 4.00 kWh/L)
+
 ## 2.4 — 10 December 2026
 Station map:
 - Map of stations on the admin home page (all stations) and the client portal (the client's own stations), with a

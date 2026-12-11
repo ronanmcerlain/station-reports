@@ -25,7 +25,7 @@ export async function loadStations(sb: SupabaseClient, key?: string): Promise<Db
  * station back-fills over a few runs.
  */
 export async function refreshStations(
-  admin: SupabaseClient, client: ComapClient, opts: { key?: string; maxDays?: number; now?: number; budgetMs?: number } = {},
+  admin: SupabaseClient, client: ComapClient, opts: { key?: string; maxDays?: number; now?: number; budgetMs?: number; from?: string } = {},
 ): Promise<{ station: string; fetched: string[]; pending: number; errors: string[] }[]> {
   const now = opts.now ?? Date.now();
   const started = Date.now();
@@ -36,7 +36,9 @@ export async function refreshStations(
   const outOfTime = () => Date.now() - started > budgetMs || failuresInARow >= 6;
   const today = perthDate(now);
   const firstThis = today.slice(0, 8) + "01";
-  const firstPrev = perthDate(Date.parse(firstThis + "T00:00:00Z") - 86_400_000).slice(0, 8) + "01";
+  const lastMonth = perthDate(Date.parse(firstThis + "T00:00:00Z") - 86_400_000).slice(0, 8) + "01";
+  // Back-fill further when asked (e.g. a missing earlier month for the month-on-month comparison).
+  const firstPrev = opts.from && /^\d{4}-\d{2}-\d{2}$/.test(opts.from) && opts.from < lastMonth ? opts.from : lastMonth;
   const stations = await loadStations(admin, opts.key);
   const units = await client.units();
   const maxDays = opts.maxDays ?? 24;
